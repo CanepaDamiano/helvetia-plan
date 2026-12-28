@@ -118,10 +118,11 @@ jobs:
           cp dist-release/deb/*.deb dist-release/assets/
           cp dist-release/apk/*.apk "dist-release/assets/helvetia-plan-${VERSION}.apk"
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist-release/assets/* --clobber
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-release/assets/* --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" dist-release/assets/* \
+              --repo "$GITHUB_REPOSITORY" \
               --title "HelvetiaPlan ${TAG}" \
               --generate-notes
           fi
