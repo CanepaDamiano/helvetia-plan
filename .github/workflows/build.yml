@@ -85,3 +85,43 @@ jobs:
           name: helvetia-plan-android-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-deb, build-android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download .deb artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: helvetia-plan-linux-deb
+          path: dist-release/deb
+
+      - name: Download Android APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: helvetia-plan-android-debug-apk
+          path: dist-release/apk
+
+      - name: Prepare and publish release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          mkdir -p dist-release/assets
+          cp dist-release/deb/*.deb dist-release/assets/
+          cp dist-release/apk/*.apk "dist-release/assets/helvetia-plan-${VERSION}.apk"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-release/assets/* --clobber
+          else
+            gh release create "$TAG" dist-release/assets/* \
+              --title "HelvetiaPlan ${TAG}" \
+              --generate-notes
+          fi

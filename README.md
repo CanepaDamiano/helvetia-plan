@@ -71,7 +71,7 @@ When enabled for a semester (configurable in **Settings**):
 ## Installing on Debian / Ubuntu Linux (`.deb`)
 
 ```bash
-sudo apt install ./release/helvetia-plan_1.0.0_amd64.deb
+sudo apt install ./release/helvetia-plan_1.1.0_amd64.deb
 ```
 
 Launch **HelvetiaPlan** from your application menu or run `helvetia-plan` in a terminal.
@@ -119,6 +119,8 @@ Configure the server URL and token inside **Settings → Cloud Sync (Self-Hosted
 [`.github/workflows/build.yml`](.github/workflows/build.yml) runs all frontend and sync-server tests and builds both artifacts automatically on push/PR/tag:
 - **`helvetia-plan-linux-deb`** — Electron Debian `.deb` installer
 - **`helvetia-plan-android-debug-apk`** — Android debug APK
+
+Pushing a `v*` tag (for example `git tag v1.1.0 && git push origin v1.1.0`) also automatically creates or updates the corresponding **GitHub Release** with both binaries attached.
 
 ---
 
