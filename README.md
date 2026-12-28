@@ -6,6 +6,23 @@ HelvetiaPlan starts completely clean (no demo data) and works offline-first with
 
 ---
 
+## Screenshots
+
+![HelvetiaPlan Dashboard](docs/screenshots/dashboard.png)
+
+| Swiss 1.0–6.0 Gradebook & Double Compensation | Weekly Timetable |
+| :---: | :---: |
+| ![HelvetiaPlan Grades](docs/screenshots/grades.png) | ![HelvetiaPlan Timetable](docs/screenshots/timetable.png) |
+| **Tasks & Exams (Calendar View)** | **Analytics & Dark Mode** |
+| ![HelvetiaPlan Tasks](docs/screenshots/tasks.png) | ![HelvetiaPlan Analytics Dark Mode](docs/screenshots/analytics-dark.png) |
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="HelvetiaPlan Mobile View" width="280" /><br />
+  <sub>Mobile / Android layout</sub>
+</p>
+
+---
+
 ## Features
 
 - **Swiss 1.0–6.0 Gradebook & Double Compensation** — Per-subject weighted categories, rounding modes (`0.5` half-up, `0.25`, `0.1`, exact), ECTS credits / coefficients, live **What-If** grades, and an inline **"What Do I Need?"** target-grade solver.
@@ -127,6 +144,7 @@ helvetia-plan/
 ├── .github/workflows/build.yml   # CI workflow for tests, .deb, and Android APK
 ├── android/                      # Capacitor Android project & notification icon
 ├── build/icon.png                # 512x512 desktop packaging icon
+├── docs/screenshots/             # README screenshots
 ├── electron/                     # Electron main process (window state + IPC notifications)
 ├── helvetia-plan-sync/           # Zero-dependency self-hosted sync & Google Calendar server
 ├── public/                       # Vector/PNG icons, PWA manifest, service worker
