@@ -1,0 +1,21 @@
+# Example 1: Dedicated subdomain (e.g., DuckDNS or your own domain)
+# Replace sync.example.com with your real hostname.
+#
+# sync.example.com {
+#     encode gzip
+#     reverse_proxy helvetia-sync:8787
+# }
+
+# Example 2: Shared domain under a subpath
+# Replace example.com with your real hostname.
+example.com {
+    encode gzip
+
+    handle_path /helvetia-sync/* {
+        reverse_proxy helvetia-sync:8787
+    }
+
+    handle {
+        reverse_proxy other-service:80
+    }
+}

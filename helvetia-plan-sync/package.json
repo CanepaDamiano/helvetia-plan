@@ -1,0 +1,14 @@
+{
+  "name": "helvetia-sync-server",
+  "version": "1.0.0",
+  "description": "Zero-dependency self-hosted sync server for HelvetiaPlan (Raspberry Pi 5 / ARM64 ready)",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test server.test.mjs"
+  }
+}

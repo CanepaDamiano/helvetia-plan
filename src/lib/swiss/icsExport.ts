@@ -1,0 +1,175 @@
+import type { ScheduleSlot, Semester, Subject, TaskItem } from '../../types/models';
+
+const CRLF = '\r\n';
+
+/**
+ * Escape text according to RFC 5545 iCalendar rules.
+ */
+function escapeICS(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n|\r|\n/g, '\\n');
+}
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+function parseISODate(dateStr: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month, day));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatICSDateOnly(date: Date): string {
+  return `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}`;
+}
+
+function formatICSDateTimeLocal(date: Date, timeStr: string): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(timeStr.trim());
+  const hour = match ? Number(match[1]) : 0;
+  const minute = match ? Number(match[2]) : 0;
+  return `${formatICSDateOnly(date)}T${pad2(hour)}${pad2(minute)}00`;
+}
+
+function formatICSStampUTC(date: Date): string {
+  return (
+    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}` +
+    `T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`
+  );
+}
+
+function addDaysUTC(date: Date, days: number): Date {
+  const next = new Date(date.getTime());
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
+/**
+ * Find the first date on or after `startDate` matching `dayOfWeek` (1=Mon..6=Sat).
+ */
+function firstOccurrenceOnOrAfter(startDate: Date, dayOfWeek: number): Date {
+  // JS getUTCDay(): 0=Sun, 1=Mon..6=Sat
+  const jsDay = startDate.getUTCDay();
+  const normalizedCurrent = jsDay === 0 ? 7 : jsDay;
+  const delta = (dayOfWeek - normalizedCurrent + 7) % 7;
+  return addDaysUTC(startDate, delta);
+}
+
+function taskTypeLabel(type: TaskItem['type']): string {
+  switch (type) {
+    case 'exam':
+      return 'Exam';
+    case 'project':
+      return 'Project';
+    case 'reading':
+      return 'Reading';
+    default:
+      return 'Homework';
+  }
+}
+
+export interface ICSExportOptions {
+  enableWeekAB?: boolean;
+}
+
+/**
+ * Export a semester's weekly timetable slots (with optional Week A/B recurrence)
+ * and upcoming task/exam deadlines as a valid RFC 5545 iCalendar (.ics) string.
+ */
+export function exportToICS(
+  semester: Semester,
+  subjects: Subject[],
+  scheduleSlots: ScheduleSlot[],
+  tasks: TaskItem[],
+  options: ICSExportOptions = {},
+): string {
+  const enableWeekAB = options.enableWeekAB ?? true;
+  const subjectById = new Map<string, Subject>();
+  for (const s of subjects) {
+    subjectById.set(s.id, s);
+  }
+
+  const dtStamp = formatICSStampUTC(new Date());
+  const startDate = parseISODate(semester.startDate) ?? new Date();
+  const endDate = parseISODate(semester.endDate) ?? addDaysUTC(startDate, 120);
+  const untilStr = `${formatICSDateOnly(endDate)}T235959Z`;
+
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//HelvetiaPlan//Swiss Student Planner//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeICS(`HelvetiaPlan — ${semester.name}`)}`,
+  ];
+
+  // Weekly recurring class slots
+  const semesterSlots = scheduleSlots.filter((slot) => slot.semesterId === semester.id);
+  for (const slot of semesterSlots) {
+    const subject = subjectById.get(slot.subjectId);
+    const firstDate = firstOccurrenceOnOrAfter(startDate, slot.dayOfWeek);
+    const effectiveWeekType = enableWeekAB ? slot.weekType : 'both';
+    const eventDate = effectiveWeekType === 'B' ? addDaysUTC(firstDate, 7) : firstDate;
+    const interval = effectiveWeekType === 'both' ? 1 : 2;
+    const weekSuffix = effectiveWeekType === 'both' ? '' : ` (Week ${effectiveWeekType})`;
+
+    const summary = `${subject ? subject.name : 'Class'}${weekSuffix}`;
+    const location = slot.room || subject?.room || '';
+    const descParts: string[] = [];
+    if (subject?.shortCode) descParts.push(`Code: ${subject.shortCode}`);
+    if (subject?.teacher) descParts.push(`Teacher: ${subject.teacher}`);
+    descParts.push(
+      effectiveWeekType === 'both' ? 'Schedule: Every week' : `Schedule: Week ${effectiveWeekType}`,
+    );
+
+    lines.push('BEGIN:VEVENT');
+    lines.push(`UID:slot-${escapeICS(slot.id)}@helvetiaplan.app`);
+    lines.push(`DTSTAMP:${dtStamp}`);
+    lines.push(`DTSTART:${formatICSDateTimeLocal(eventDate, slot.startTime)}`);
+    lines.push(`DTEND:${formatICSDateTimeLocal(eventDate, slot.endTime)}`);
+    lines.push(`RRULE:FREQ=WEEKLY;INTERVAL=${interval};UNTIL=${untilStr}`);
+    lines.push(`SUMMARY:${escapeICS(summary)}`);
+    if (location) {
+      lines.push(`LOCATION:${escapeICS(location)}`);
+    }
+    lines.push(`DESCRIPTION:${escapeICS(descParts.join('\n'))}`);
+    lines.push('END:VEVENT');
+  }
+
+  // Upcoming task & exam deadlines
+  const semesterTasks = tasks.filter(
+    (task) => task.semesterId === semester.id && task.status !== 'done',
+  );
+  for (const task of semesterTasks) {
+    const due = parseISODate(task.dueDate);
+    if (!due) continue;
+    const nextDay = addDaysUTC(due, 1);
+    const subject = task.subjectId ? subjectById.get(task.subjectId) : undefined;
+    const summaryPrefix = `[${taskTypeLabel(task.type)}]`;
+    const summary = `${summaryPrefix} ${task.title}`;
+
+    const descParts: string[] = [];
+    if (subject) descParts.push(`Subject: ${subject.name} (${subject.shortCode})`);
+    descParts.push(`Priority: ${task.priority}`);
+    if (task.description) descParts.push(task.description);
+
+    lines.push('BEGIN:VEVENT');
+    lines.push(`UID:task-${escapeICS(task.id)}@helvetiaplan.app`);
+    lines.push(`DTSTAMP:${dtStamp}`);
+    lines.push(`DTSTART;VALUE=DATE:${formatICSDateOnly(due)}`);
+    lines.push(`DTEND;VALUE=DATE:${formatICSDateOnly(nextDay)}`);
+    lines.push(`SUMMARY:${escapeICS(summary)}`);
+    lines.push(`DESCRIPTION:${escapeICS(descParts.join('\n'))}`);
+    lines.push('END:VEVENT');
+  }
+
+  lines.push('END:VCALENDAR');
+  return `${lines.join(CRLF)}${CRLF}`;
+}

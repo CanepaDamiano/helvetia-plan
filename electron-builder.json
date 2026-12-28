@@ -1,0 +1,46 @@
+{
+  "appId": "ch.helvetiaplan.app",
+  "productName": "HelvetiaPlan",
+  "extraMetadata": {
+    "homepage": "https://helvetiaplan.ch"
+  },
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "build/icon.png"
+  ],
+  "linux": {
+    "target": [
+      "deb"
+    ],
+    "icon": "build/icon.png",
+    "category": "Education",
+    "maintainer": "HelvetiaPlan <dev@helvetiaplan.ch>",
+    "synopsis": "Swiss 1-6 Student Planner",
+    "desktop": {
+      "entry": {
+        "Name": "HelvetiaPlan",
+        "Comment": "Student planner built for the Swiss 1.0-6.0 grading system",
+        "Categories": "Education;Office;"
+      }
+    }
+  },
+  "deb": {
+    "packageName": "helvetia-plan",
+    "depends": [
+      "libgtk-3-0",
+      "libnotify4",
+      "libnss3",
+      "libxss1",
+      "libxtst6",
+      "xdg-utils",
+      "libatspi2.0-0",
+      "libuuid1",
+      "libsecret-1-0"
+    ]
+  }
+}

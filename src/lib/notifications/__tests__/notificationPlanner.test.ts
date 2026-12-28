@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import type { AppDataState } from '../../../types/models';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '../../../data/initialState';
+import { buildUpcomingNotifications, hashToInt32 } from '../notificationPlanner';
+
+function makeState(overrides: Partial<AppDataState['settings']['notifications']> = {}): AppDataState {
+  return {
+    version: 1,
+    activeSemesterId: 'sem-1',
+    semesters: [
+      {
+        id: 'sem-1',
+        name: 'Autumn 2026',
+        startDate: '2026-09-14',
+        endDate: '2026-12-23',
+        isActive: true,
+        roundingMode: 'quarter',
+        promotionRules: {
+          passingGrade: 4.0,
+          useDoubleCompensation: true,
+          maxInsufficientGrades: 2,
+          minOverallAverage: 4.0,
+          useEctsWeighting: true,
+        },
+      },
+    ],
+    subjects: [
+      {
+        id: 'subj-math',
+        semesterId: 'sem-1',
+        name: 'Linear Algebra',
+        shortCode: 'MATH',
+        color: '#2563eb',
+        teacher: 'Prof. Weber',
+        room: 'B-204',
+        ects: 4,
+        coefficient: 1,
+        categories: [],
+        notes: '',
+      },
+    ],
+    grades: [],
+    scheduleSlots: [
+      {
+        id: 'slot-mon',
+        subjectId: 'subj-math',
+        semesterId: 'sem-1',
+        dayOfWeek: 1, // Monday
+        startTime: '10:00',
+        endTime: '11:30',
+        room: 'HG E-3',
+        weekType: 'both',
+      },
+    ],
+    tasks: [
+      {
+        id: 't-exam',
+        semesterId: 'sem-1',
+        subjectId: 'subj-math',
+        title: 'Midterm Exam',
+        description: '',
+        type: 'exam',
+        status: 'todo',
+        priority: 'high',
+        dueDate: '2026-10-13', // Tuesday
+        subtasks: [],
+      },
+      {
+        id: 't-hw',
+        semesterId: 'sem-1',
+        subjectId: 'subj-math',
+        title: 'Problem Set 4',
+        description: '',
+        type: 'homework',
+        status: 'todo',
+        priority: 'medium',
+        dueDate: '2026-10-13',
+        subtasks: [],
+      },
+      {
+        id: 't-done',
+        semesterId: 'sem-1',
+        subjectId: 'subj-math',
+        title: 'Old Task',
+        description: '',
+        type: 'homework',
+        status: 'done',
+        priority: 'low',
+        dueDate: '2026-10-13',
+        subtasks: [],
+      },
+    ],
+    studySessions: [],
+    attendanceRecords: [],
+    settings: {
+      theme: 'system',
+      defaultRounding: 'quarter',
+      enableWeekAB: false,
+      currentWeekType: 'A',
+      timetableStartHour: 7,
+      timetableEndHour: 19,
+      pomodoroWorkMin: 25,
+      pomodoroBreakMin: 5,
+      showWeekendSaturday: false,
+      notifications: {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        enabled: true,
+        ...overrides,
+      },
+    },
+  };
+}
+
+describe('notificationPlanner', () => {
+  it('returns empty list when notifications are disabled', () => {
+    const now = new Date(2026, 9, 12, 8, 0); // Monday Oct 12, 2026 08:00
+    expect(buildUpcomingNotifications(makeState({ enabled: false }), now, 7)).toEqual([]);
+  });
+
+  it('schedules class reminders with configured lead time and exam/task reminders', () => {
+    const now = new Date(2026, 9, 12, 8, 0); // Monday Oct 12, 2026 08:00
+    const planned = buildUpcomingNotifications(makeState({ classMinutesBefore: 15 }), now, 3);
+
+    const classNotif = planned.find((p) => p.category === 'class');
+    expect(classNotif).toBeDefined();
+    expect(classNotif?.title).toBe('Upcoming class: Linear Algebra');
+    expect(classNotif?.body).toContain('HG E-3');
+    expect(classNotif?.fireAt.getHours()).toBe(9);
+    expect(classNotif?.fireAt.getMinutes()).toBe(45);
+
+    // Day-before and morning-of reminders for exam & homework (excludes completed task)
+    expect(planned.some((p) => p.title === 'Exam tomorrow: Midterm Exam')).toBe(true);
+    expect(planned.some((p) => p.title === 'Exam today: Midterm Exam')).toBe(true);
+    expect(planned.some((p) => p.title === 'Due tomorrow: Problem Set 4')).toBe(true);
+    expect(planned.some((p) => p.title === 'Due today: Problem Set 4')).toBe(true);
+    expect(planned.some((p) => p.title.includes('Old Task'))).toBe(false);
+  });
+
+  it('generates deterministic positive 31-bit integer IDs', () => {
+    const id1 = hashToInt32('class:slot-1:2026-10-12:15');
+    const id2 = hashToInt32('class:slot-1:2026-10-12:15');
+    expect(id1).toBe(id2);
+    expect(id1).toBeGreaterThan(0);
+    expect(id1).toBeLessThanOrEqual(0x7fffffff);
+  });
+});

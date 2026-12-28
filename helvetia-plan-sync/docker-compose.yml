@@ -1,0 +1,11 @@
+services:
+  helvetia-sync:
+    build: .
+    container_name: helvetia-sync
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data

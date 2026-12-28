@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="HelvetiaPlan icon">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2025" />
+      <stop offset="100%" stop-color="#111215" />
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F4F4F5" />
+      <stop offset="55%" stop-color="#E4E4E7" />
+      <stop offset="100%" stop-color="#C4C4CC" />
+    </linearGradient>
+    <clipPath id="sheetClip">
+      <rect x="96" y="116" width="320" height="300" rx="34" ry="34" />
+    </clipPath>
+    <filter id="sheetShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45" />
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.28" />
+    </filter>
+  </defs>
+
+  <!-- Outer charcoal squircle background (transparent outside) -->
+  <rect x="0" y="0" width="512" height="512" rx="116" ry="116" fill="url(#bgGrad)" />
+  <rect x="1" y="1" width="510" height="510" rx="115" ry="115" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2" />
+
+  <!-- Architectural calendar / planner sheet -->
+  <g filter="url(#sheetShadow)">
+    <g clip-path="url(#sheetClip)">
+      <!-- Off-white paper body -->
+      <rect x="96" y="116" width="320" height="300" rx="34" ry="34" fill="#FAFAFA" />
+      <!-- Swiss Red top header band -->
+      <rect x="96" y="116" width="320" height="80" fill="#D52B1E" />
+      <!-- Subtle hairline edge below header -->
+      <rect x="96" y="195" width="320" height="1" fill="#000000" fill-opacity="0.08" />
+    </g>
+  </g>
+
+  <!-- Symmetric minimalist binding ring notches straddling the top header edge -->
+  <!-- Left binding notch -->
+  <rect x="157" y="88" width="38" height="66" rx="19" ry="19" fill="#18191D" />
+  <rect x="165" y="94" width="22" height="50" rx="11" ry="11" fill="url(#ringGrad)" />
+  <!-- Right binding notch -->
+  <rect x="317" y="88" width="38" height="66" rx="19" ry="19" fill="#18191D" />
+  <rect x="325" y="94" width="22" height="50" rx="11" ry="11" fill="url(#ringGrad)" />
+
+  <!-- Crisp 2x2 timetable grid -->
+  <!-- Top-left: active Swiss Red cell with minimal white checkmark -->
+  <rect x="122" y="222" width="126" height="76" rx="16" ry="16" fill="#D52B1E" />
+  <path d="M 164 261 L 178 275 L 207 245" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Top-right: neutral cell with dark zinc primary bar & secondary bar -->
+  <rect x="264" y="222" width="126" height="76" rx="16" ry="16" fill="#ECEEF2" />
+  <rect x="284" y="245" width="82" height="11" rx="5.5" ry="5.5" fill="#27272A" />
+  <rect x="284" y="266" width="54" height="9" rx="4.5" ry="4.5" fill="#A1A1AA" />
+
+  <!-- Bottom-left: neutral cell with two subtle bars -->
+  <rect x="122" y="314" width="126" height="76" rx="16" ry="16" fill="#ECEEF2" />
+  <rect x="142" y="337" width="72" height="11" rx="5.5" ry="5.5" fill="#52525B" />
+  <rect x="142" y="358" width="86" height="9" rx="4.5" ry="4.5" fill="#A1A1AA" />
+
+  <!-- Bottom-right: neutral cell with crisp dark bar & subtle accent bar -->
+  <rect x="264" y="314" width="126" height="76" rx="16" ry="16" fill="#ECEEF2" />
+  <rect x="284" y="337" width="86" height="11" rx="5.5" ry="5.5" fill="#27272A" />
+  <rect x="284" y="358" width="46" height="9" rx="4.5" ry="4.5" fill="#A1A1AA" />
+</svg>
