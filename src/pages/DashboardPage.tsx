@@ -15,6 +15,7 @@ import {
 } from 'date-fns';
 import { useAppStore } from '../store/useAppStore';
 import { calculateSemesterSummary, formatGrade, getGradeLabel } from '../lib/swiss';
+import { formatTimeHHMM } from '../lib/timeFormat';
 import type { AttendanceStatus, RouteId, ScheduleSlot } from '../types/models';
 import { Badge, EmptyState } from '../components/common';
 
@@ -475,12 +476,12 @@ export function DashboardPage({ onNavigate, onOpenQuickAdd }: DashboardPageProps
                       className="w-[2px] rounded-full shrink-0"
                       style={{ backgroundColor: subject?.color ?? '#71717a' }}
                     />
-                    <div className="w-16 shrink-0 tabular-nums flex flex-col justify-center">
+                    <div className="w-[4.5rem] shrink-0 tabular-nums whitespace-nowrap flex flex-col justify-center">
                       <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                        {slot.startTime}
+                        {formatTimeHHMM(slot.startTime, settings.timeFormat)}
                       </span>
                       <span className="text-[11px] text-zinc-600 dark:text-zinc-300">
-                        {slot.endTime}
+                        {formatTimeHHMM(slot.endTime, settings.timeFormat)}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1 flex flex-col justify-center">

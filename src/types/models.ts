@@ -1,5 +1,7 @@
 export type SwissRoundingMode = 'half' | 'quarter' | 'tenth' | 'exact';
 
+export type TimeFormat = '12h' | '24h';
+
 export type WeekType = 'both' | 'A' | 'B';
 
 export type RouteId =
@@ -135,6 +137,7 @@ export interface NotificationSettings {
 
 export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
+  timeFormat: TimeFormat;
   defaultRounding: SwissRoundingMode;
   enableWeekAB: boolean;
   currentWeekType: 'A' | 'B';

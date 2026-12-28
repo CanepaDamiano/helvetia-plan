@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { endOfWeek, format, isSameDay, isWithinInterval, parseISO, startOfWeek } from 'date-fns';
 import { useAppStore } from '../store/useAppStore';
+import { formatDateTimeWithFormat } from '../lib/timeFormat';
 import { Badge, EmptyState, Modal } from '../components/common';
 
 type TimerMode = 'pomodoro' | 'custom';
@@ -710,7 +711,7 @@ export function FocusTimerPage() {
               const task = session.taskId ? taskMap.get(session.taskId) : undefined;
               let formattedDate = session.startedAt.slice(0, 10);
               try {
-                formattedDate = format(parseISO(session.startedAt), 'MMM d, yyyy · HH:mm');
+                formattedDate = formatDateTimeWithFormat(session.startedAt, settings.timeFormat);
               } catch {
                 // Fallback to ISO date prefix
               }

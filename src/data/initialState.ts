@@ -1,5 +1,9 @@
-import type { AppDataState, NotificationSettings } from '../types/models';
+import type { AppDataState, NotificationSettings, TimeFormat } from '../types/models';
 import { CURRENT_DATA_VERSION } from '../store/storage';
+
+export function normalizeTimeFormat(raw: unknown): TimeFormat {
+  return raw === '12h' ? '12h' : '24h';
+}
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   enabled: false,
@@ -81,6 +85,7 @@ export function createInitialState(): AppDataState {
     attendanceRecords: [],
     settings: {
       theme: 'system',
+      timeFormat: '24h',
       defaultRounding: 'quarter',
       enableWeekAB: false,
       currentWeekType: 'A',

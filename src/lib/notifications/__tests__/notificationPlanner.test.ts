@@ -3,7 +3,10 @@ import type { AppDataState } from '../../../types/models';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '../../../data/initialState';
 import { buildUpcomingNotifications, hashToInt32 } from '../notificationPlanner';
 
-function makeState(overrides: Partial<AppDataState['settings']['notifications']> = {}): AppDataState {
+function makeState(
+  overrides: Partial<AppDataState['settings']['notifications']> = {},
+  timeFormat: AppDataState['settings']['timeFormat'] = '24h',
+): AppDataState {
   return {
     version: 1,
     activeSemesterId: 'sem-1',
@@ -94,6 +97,7 @@ function makeState(overrides: Partial<AppDataState['settings']['notifications']>
     attendanceRecords: [],
     settings: {
       theme: 'system',
+      timeFormat,
       defaultRounding: 'quarter',
       enableWeekAB: false,
       currentWeekType: 'A',
@@ -134,6 +138,27 @@ describe('notificationPlanner', () => {
     expect(planned.some((p) => p.title === 'Due tomorrow: Problem Set 4')).toBe(true);
     expect(planned.some((p) => p.title === 'Due today: Problem Set 4')).toBe(true);
     expect(planned.some((p) => p.title.includes('Old Task'))).toBe(false);
+  });
+
+  it('formats class reminder start time in 12-hour format when configured', () => {
+    const now = new Date(2026, 9, 12, 8, 0); // Monday Oct 12, 2026 08:00
+    const state12h = makeState({ classMinutesBefore: 15 }, '12h');
+    state12h.scheduleSlots.push({
+      id: 'slot-pm',
+      subjectId: 'subj-math',
+      semesterId: 'sem-1',
+      dayOfWeek: 1,
+      startTime: '14:30',
+      endTime: '16:00',
+      room: 'HG E-3',
+      weekType: 'both',
+    });
+
+    const planned = buildUpcomingNotifications(state12h, now, 1);
+    const amClass = planned.find((p) => p.dedupKey.startsWith('class:slot-mon:'));
+    const pmClass = planned.find((p) => p.dedupKey.startsWith('class:slot-pm:'));
+    expect(amClass?.body).toContain('Starts at 10:00 AM');
+    expect(pmClass?.body).toContain('Starts at 2:30 PM');
   });
 
   it('generates deterministic positive 31-bit integer IDs', () => {

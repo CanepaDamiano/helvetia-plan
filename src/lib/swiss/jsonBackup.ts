@@ -5,7 +5,7 @@ import type {
   Subject,
   SwissRoundingMode,
 } from '../../types/models';
-import { normalizeNotificationSettings } from '../../data/initialState';
+import { normalizeNotificationSettings, normalizeTimeFormat } from '../../data/initialState';
 import { formatGrade } from './grading';
 
 const VALID_ROUNDING_MODES = new Set<SwissRoundingMode>([
@@ -239,6 +239,7 @@ export function validateAndParseBackupJSON(
         : [],
       settings: {
         ...(settings as unknown as AppDataState['settings']),
+        timeFormat: normalizeTimeFormat(settings.timeFormat),
         enableWeekAB:
           typeof settings.enableWeekAB === 'boolean' ? settings.enableWeekAB : false,
         notifications: normalizeNotificationSettings(settings.notifications),

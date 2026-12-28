@@ -11,7 +11,7 @@ import type {
   Subject,
   TaskItem,
 } from '../types/models';
-import { createInitialState, normalizeNotificationSettings } from '../data/initialState';
+import { createInitialState, normalizeNotificationSettings, normalizeTimeFormat } from '../data/initialState';
 import { CURRENT_DATA_VERSION, loadAppState, saveAppState } from './storage';
 
 export function generateId(prefix = 'id'): string {
@@ -47,6 +47,7 @@ function loadInitialData(): AppDataState {
       attendanceRecords: Array.isArray(stored.attendanceRecords) ? stored.attendanceRecords : [],
       settings: {
         ...stored.settings,
+        timeFormat: normalizeTimeFormat(stored.settings.timeFormat),
         enableWeekAB:
           typeof stored.settings.enableWeekAB === 'boolean'
             ? stored.settings.enableWeekAB
@@ -427,6 +428,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       attendanceRecords: Array.isArray(data.attendanceRecords) ? data.attendanceRecords : [],
       settings: {
         ...data.settings,
+        timeFormat: normalizeTimeFormat(data.settings.timeFormat),
         enableWeekAB:
           typeof data.settings.enableWeekAB === 'boolean'
             ? data.settings.enableWeekAB

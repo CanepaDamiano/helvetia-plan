@@ -1,4 +1,5 @@
 import type { AppDataState } from '../../types/models';
+import { formatTimeHHMM } from '../timeFormat';
 
 export interface PlannedNotification {
   id: number;
@@ -105,7 +106,7 @@ export function buildUpcomingNotifications(
           id: hashToInt32(dedupKey),
           dedupKey,
           title: `Upcoming class: ${subject?.name ?? 'Class'}`,
-          body: `Starts at ${slot.startTime}${room ? ` in ${room}` : ''} (in ${leadMin} min)`,
+          body: `Starts at ${formatTimeHHMM(slot.startTime, state.settings.timeFormat)}${room ? ` in ${room}` : ''} (in ${leadMin} min)`,
           fireAt,
           category: 'class',
         });

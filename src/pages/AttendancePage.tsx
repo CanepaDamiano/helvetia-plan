@@ -9,6 +9,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { useAppStore } from '../store/useAppStore';
 import { calculateSubjectAttendance } from '../lib/swiss';
+import { formatTimeRange } from '../lib/timeFormat';
 import type { AttendanceRecord, AttendanceStatus } from '../types/models';
 import { Badge, ConfirmDialog, EmptyState, Modal } from '../components/common';
 
@@ -313,7 +314,7 @@ export function AttendancePage() {
                         {subject?.name ?? 'Unknown Subject'}
                       </div>
                       <div className="text-[11px] text-zinc-600 dark:text-zinc-300 tabular-nums">
-                        {slot.startTime}–{slot.endTime}
+                        {formatTimeRange(slot.startTime, slot.endTime, settings.timeFormat)}
                         {(slot.room || subject?.room) ? ` · ${slot.room || subject?.room}` : ''}
                       </div>
                     </div>

@@ -6,6 +6,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
+import { formatHourLabel, formatTimeHHMM, formatTimeRange } from '../lib/timeFormat';
 import type { ScheduleSlot, WeekType } from '../types/models';
 import { Badge, ConfirmDialog, EmptyState, Modal } from '../components/common';
 
@@ -214,7 +215,7 @@ export function TimetablePage() {
             Timetable
           </h1>
           <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">
-            {daySpanLabel} &middot; {String(startHour).padStart(2, '0')}:00–{String(endHour).padStart(2, '0')}:00 &middot;{' '}
+            {daySpanLabel} &middot; {formatHourLabel(startHour, settings.timeFormat)}–{formatHourLabel(endHour, settings.timeFormat)} &middot;{' '}
             {filteredSlots.length} {filteredSlots.length === 1 ? 'class' : 'classes'}
           </p>
         </div>
@@ -332,12 +333,12 @@ export function TimetablePage() {
                     className="w-[2px] rounded-full shrink-0"
                     style={{ backgroundColor: isConflict ? '#D52B1E' : subject?.color ?? '#71717a' }}
                   />
-                  <div className="w-14 shrink-0 tabular-nums">
+                  <div className="w-[4.5rem] shrink-0 tabular-nums whitespace-nowrap">
                     <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                      {slot.startTime}
+                      {formatTimeHHMM(slot.startTime, settings.timeFormat)}
                     </div>
                     <div className="text-[11px] text-zinc-600 dark:text-zinc-300">
-                      {slot.endTime}
+                      {formatTimeHHMM(slot.endTime, settings.timeFormat)}
                     </div>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -423,10 +424,10 @@ export function TimetablePage() {
                 {hours.slice(0, -1).map((hour) => (
                   <div
                     key={hour}
-                    className="absolute inset-x-0 pr-2 text-right text-[10px] font-medium tabular-nums text-zinc-600 dark:text-zinc-300"
+                    className="absolute inset-x-0 pr-2 text-right text-[10px] font-medium tabular-nums whitespace-nowrap text-zinc-600 dark:text-zinc-300"
                     style={{ top: (hour - startHour) * HOUR_HEIGHT + 4 }}
                   >
-                    {String(hour).padStart(2, '0')}:00
+                    {formatHourLabel(hour, settings.timeFormat)}
                   </div>
                 ))}
               </div>
@@ -445,7 +446,7 @@ export function TimetablePage() {
                       <div
                         key={hour}
                         onClick={() => openAddModal(day.value, hour)}
-                        title={`Add class on ${day.full} at ${String(hour).padStart(2, '0')}:00`}
+                        title={`Add class on ${day.full} at ${formatHourLabel(hour, settings.timeFormat)}`}
                         className="absolute inset-x-0 border-b border-zinc-100 dark:border-zinc-800/70 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/25 transition-colors cursor-pointer"
                         style={{
                           top: (hour - startHour) * HOUR_HEIGHT,
@@ -513,7 +514,7 @@ export function TimetablePage() {
                           {height >= 54 && (
                             <div className="mt-auto pt-1 flex items-center justify-between gap-1 text-[10px] text-zinc-600 dark:text-zinc-300 w-full">
                               <span className="tabular-nums truncate">
-                                {slot.startTime}–{slot.endTime}
+                                {formatTimeRange(slot.startTime, slot.endTime, settings.timeFormat)}
                               </span>
                               <span className="truncate">{slot.room || subject?.room || ''}</span>
                             </div>

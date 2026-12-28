@@ -550,6 +550,7 @@ describe('CSV export & JSON backup validation', () => {
       attendanceRecords: [],
       settings: {
         theme: 'system',
+        timeFormat: '24h',
         defaultRounding: 'half',
         enableWeekAB: false,
         currentWeekType: 'A',

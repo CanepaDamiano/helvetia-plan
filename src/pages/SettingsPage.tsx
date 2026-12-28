@@ -31,6 +31,7 @@ import {
   requestNotificationPermission,
   sendTestNotification,
 } from '../lib/notifications/notificationService';
+import { formatClockDate, formatHourLabel } from '../lib/timeFormat';
 import {
   createGoogleAuthUrl,
   disconnectGoogleCalendar,
@@ -350,10 +351,7 @@ export function SettingsPage() {
   };
 
   const formattedLastSync = syncConfig.lastSyncedAt
-    ? new Date(syncConfig.lastSyncedAt).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+    ? formatClockDate(new Date(syncConfig.lastSyncedAt), settings.timeFormat)
     : null;
 
   const activeSemester = useMemo(
@@ -656,6 +654,37 @@ export function SettingsPage() {
             </div>
           </div>
 
+          {/* Time Format */}
+          <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                Time Format
+              </div>
+              <div className="text-[11px] text-zinc-600 dark:text-zinc-300">
+                Clock display (14:30 vs 2:30 PM)
+              </div>
+            </div>
+            <div className="inline-flex rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#111114] p-0.5 self-start sm:self-auto">
+              {[
+                { value: '24h' as const, label: '24-hour' },
+                { value: '12h' as const, label: '12-hour' },
+              ].map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => updateSettings({ timeFormat: value })}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] text-xs font-medium transition-colors cursor-pointer ${
+                    settings.timeFormat === value
+                      ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Timetable Hours */}
           <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -663,7 +692,7 @@ export function SettingsPage() {
                 Timetable Hours
               </div>
               <div className="text-[11px] text-zinc-600 dark:text-zinc-300">
-                Visible daily hour range
+                Visible daily hour range ({formatHourLabel(settings.timetableStartHour, settings.timeFormat)}–{formatHourLabel(settings.timetableEndHour, settings.timeFormat)})
               </div>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -1199,10 +1228,7 @@ export function SettingsPage() {
                       {gcalStatus?.connected
                         ? `Connected · ${gcalStatus.calendarName} calendar · ${gcalStatus.syncedEventCount} events${
                             gcalStatus.lastSyncedAt
-                              ? ` · ${new Date(gcalStatus.lastSyncedAt).toLocaleTimeString([], {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}`
+                              ? ` · ${formatClockDate(new Date(gcalStatus.lastSyncedAt), settings.timeFormat)}`
                               : ''
                           }`
                         : gcalStatus?.configured

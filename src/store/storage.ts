@@ -1,5 +1,5 @@
 import type { AppDataState } from '../types/models';
-import { normalizeNotificationSettings } from '../data/initialState';
+import { normalizeNotificationSettings, normalizeTimeFormat } from '../data/initialState';
 
 export const STORAGE_KEY = 'helvetia-plan-v1';
 export const CURRENT_DATA_VERSION = 1;
@@ -52,6 +52,7 @@ export function loadAppState(): AppDataState | null {
         : [],
       settings: {
         ...parsed.settings,
+        timeFormat: normalizeTimeFormat(parsed.settings.timeFormat),
         enableWeekAB:
           typeof parsed.settings.enableWeekAB === 'boolean'
             ? parsed.settings.enableWeekAB
