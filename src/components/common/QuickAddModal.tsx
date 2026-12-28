@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { useAppStore } from '../../store/useAppStore';
 import type { TaskItem, WeekType } from '../../types/models';
 import { Modal } from './Modal';
+import { TimeInput } from './TimeInput';
 
 export interface QuickAddModalProps {
   isOpen: boolean;
@@ -473,20 +474,18 @@ export function QuickAddModal({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelClass}>Start Time</label>
-                <input
-                  type="time"
+                <TimeInput
                   value={slotStartTime}
-                  onChange={(e) => setSlotStartTime(e.target.value)}
-                  className={`${inputClass} tabular-nums`}
+                  onChange={setSlotStartTime}
+                  ariaLabel="Start time"
                 />
               </div>
               <div>
                 <label className={labelClass}>End Time</label>
-                <input
-                  type="time"
+                <TimeInput
                   value={slotEndTime}
-                  onChange={(e) => setSlotEndTime(e.target.value)}
-                  className={`${inputClass} tabular-nums`}
+                  onChange={setSlotEndTime}
+                  ariaLabel="End time"
                 />
               </div>
             </div>

@@ -6,6 +6,9 @@ import {
   formatHourLabel,
   formatTimeHHMM,
   formatTimeRange,
+  from12HourParts,
+  from24HourParts,
+  parseHHMMParts,
 } from '../timeFormat';
 
 describe('timeFormat utilities', () => {
@@ -70,5 +73,25 @@ describe('timeFormat utilities', () => {
     expect(normalizeTimeFormat('24h')).toBe('24h');
     expect(normalizeTimeFormat(undefined)).toBe('24h');
     expect(normalizeTimeFormat('invalid')).toBe('24h');
+  });
+
+  it('parses HH:mm into 24-hour and 12-hour parts', () => {
+    expect(parseHHMMParts('00:05')).toEqual({ hour24: 0, minute: 5, hour12: 12, period: 'AM' });
+    expect(parseHHMMParts('08:30')).toEqual({ hour24: 8, minute: 30, hour12: 8, period: 'AM' });
+    expect(parseHHMMParts('12:00')).toEqual({ hour24: 12, minute: 0, hour12: 12, period: 'PM' });
+    expect(parseHHMMParts('14:45')).toEqual({ hour24: 14, minute: 45, hour12: 2, period: 'PM' });
+    expect(parseHHMMParts('invalid')).toEqual({ hour24: 8, minute: 0, hour12: 8, period: 'AM' });
+  });
+
+  it('converts 12-hour and 24-hour parts back to canonical HH:mm', () => {
+    expect(from12HourParts(12, 0, 'AM')).toBe('00:00');
+    expect(from12HourParts(1, 30, 'AM')).toBe('01:30');
+    expect(from12HourParts(12, 0, 'PM')).toBe('12:00');
+    expect(from12HourParts(2, 45, 'PM')).toBe('14:45');
+    expect(from12HourParts(11, 59, 'PM')).toBe('23:59');
+
+    expect(from24HourParts(0, 0)).toBe('00:00');
+    expect(from24HourParts(9, 5)).toBe('09:05');
+    expect(from24HourParts(23, 59)).toBe('23:59');
   });
 });

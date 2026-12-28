@@ -8,3 +8,5 @@ export { ConfirmDialog } from './ConfirmDialog';
 export type { ConfirmDialogProps } from './ConfirmDialog';
 export { QuickAddModal } from './QuickAddModal';
 export type { QuickAddModalProps } from './QuickAddModal';
+export { TimeInput } from './TimeInput';
+export type { TimeInputProps } from './TimeInput';

@@ -49,7 +49,7 @@ import {
   validateAndParseBackupJSON,
 } from '../lib/swiss';
 import type { Semester, SwissRoundingMode } from '../types/models';
-import { Badge, ConfirmDialog, Modal } from '../components/common';
+import { Badge, ConfirmDialog, Modal, TimeInput } from '../components/common';
 
 const INPUT_CLASS =
   'w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111114] px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors';
@@ -944,12 +944,11 @@ export function SettingsPage() {
                     Time of day for task and exam alerts
                   </div>
                 </div>
-                <input
-                  type="time"
-                  aria-label="Daily reminder time"
+                <TimeInput
+                  size="sm"
+                  ariaLabel="Daily reminder time"
                   value={settings.notifications.dailyReminderTime}
-                  onChange={(e) => updateNotifSettings({ dailyReminderTime: e.target.value })}
-                  className="rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111114] px-2.5 py-1 text-xs tabular-nums text-zinc-900 dark:text-zinc-100"
+                  onChange={(val) => updateNotifSettings({ dailyReminderTime: val })}
                 />
               </div>
             </>

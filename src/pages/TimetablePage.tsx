@@ -8,7 +8,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { formatHourLabel, formatTimeHHMM, formatTimeRange } from '../lib/timeFormat';
 import type { ScheduleSlot, WeekType } from '../types/models';
-import { Badge, ConfirmDialog, EmptyState, Modal } from '../components/common';
+import { Badge, ConfirmDialog, EmptyState, Modal, TimeInput } from '../components/common';
 
 type WeekFilter = 'current' | 'all' | 'A' | 'B';
 
@@ -633,20 +633,18 @@ export function TimetablePage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Start Time</label>
-              <input
-                type="time"
+              <TimeInput
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className={`${inputClass} tabular-nums`}
+                onChange={setStartTime}
+                ariaLabel="Start time"
               />
             </div>
             <div>
               <label className={labelClass}>End Time</label>
-              <input
-                type="time"
+              <TimeInput
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className={`${inputClass} tabular-nums`}
+                onChange={setEndTime}
+                ariaLabel="End time"
               />
             </div>
           </div>
