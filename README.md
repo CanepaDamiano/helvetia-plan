@@ -1,6 +1,6 @@
 # HelvetiaPlan
 
-A clean, English-language student planner built for the **Swiss academic & 1.0–6.0 grading system**, targeting **Debian/Ubuntu Linux (`.deb` via Electron)** and **Android (APK via Capacitor + PWA)**.
+A clean student planner built for the **Swiss academic & 1.0–6.0 grading system**, targeting **Debian/Ubuntu Linux (`.deb` via Electron)** and **Android (APK via Capacitor + PWA)**.
 
 HelvetiaPlan starts completely clean (no demo data) and works offline-first with optional **self-hosted Cloud Sync**, **real-time Google Calendar API integration**, and **native desktop/Android notifications**.
 
