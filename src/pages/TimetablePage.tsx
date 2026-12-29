@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Calendar,
   Plus,
   Trash2,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { formatHourLabel, formatTimeHHMM, formatTimeRange } from '../lib/timeFormat';
+import { layoutOverlappingSlots } from '../lib/timetableLayout';
 import type { ScheduleSlot, WeekType } from '../types/models';
 import { Badge, ConfirmDialog, EmptyState, Modal, TimeInput } from '../components/common';
 
@@ -26,31 +26,6 @@ const HOUR_HEIGHT = 60; // px per hour
 function timeToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
-}
-
-function weekTypesCompatible(a: WeekType, b: WeekType): boolean {
-  return a === 'both' || b === 'both' || a === b;
-}
-
-function findConflictingSlotIds(slots: ScheduleSlot[], enableWeekAB: boolean): Set<string> {
-  const conflicts = new Set<string>();
-  for (let i = 0; i < slots.length; i += 1) {
-    for (let j = i + 1; j < slots.length; j += 1) {
-      const a = slots[i];
-      const b = slots[j];
-      if (a.dayOfWeek !== b.dayOfWeek) continue;
-      if (enableWeekAB && !weekTypesCompatible(a.weekType, b.weekType)) continue;
-      const startA = timeToMinutes(a.startTime);
-      const endA = timeToMinutes(a.endTime);
-      const startB = timeToMinutes(b.startTime);
-      const endB = timeToMinutes(b.endTime);
-      if (startA < endB && startB < endA) {
-        conflicts.add(a.id);
-        conflicts.add(b.id);
-      }
-    }
-  }
-  return conflicts;
 }
 
 export function TimetablePage() {
@@ -120,11 +95,6 @@ export function TimetablePage() {
     settings.currentWeekType,
     settings.showWeekendSaturday,
   ]);
-
-  const conflictIds = useMemo(
-    () => findConflictingSlotIds(filteredSlots, settings.enableWeekAB),
-    [filteredSlots, settings.enableWeekAB]
-  );
 
   const openAddModal = (presetDay?: 1 | 2 | 3 | 4 | 5 | 6, presetHour?: number) => {
     setEditingSlot(null);
@@ -221,12 +191,6 @@ export function TimetablePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {conflictIds.size > 0 && (
-            <Badge variant="danger" size="sm">
-              <AlertTriangle className="w-3 h-3" />
-              {conflictIds.size} overlap{conflictIds.size === 1 ? '' : 's'}
-            </Badge>
-          )}
           {settings.enableWeekAB && (
             <div className="inline-flex items-center gap-0.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900 p-0.5">
               {filterButtons.map((btn) => {
@@ -321,7 +285,6 @@ export function TimetablePage() {
           <div className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#16161A] divide-y divide-zinc-200 dark:divide-zinc-700/90 overflow-hidden">
             {mobileSlots.map((slot) => {
               const subject = subjectMap.get(slot.subjectId);
-              const isConflict = conflictIds.has(slot.id);
               return (
                 <button
                   key={slot.id}
@@ -331,7 +294,7 @@ export function TimetablePage() {
                 >
                   <div
                     className="w-[2px] rounded-full shrink-0"
-                    style={{ backgroundColor: isConflict ? '#D52B1E' : subject?.color ?? '#71717a' }}
+                    style={{ backgroundColor: subject?.color ?? '#71717a' }}
                   />
                   <div className="w-[4.5rem] shrink-0 tabular-nums whitespace-nowrap">
                     <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
@@ -346,16 +309,13 @@ export function TimetablePage() {
                       <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
                         {subject?.name ?? 'Unknown Subject'}
                       </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {isConflict && (
-                          <AlertTriangle className="w-3.5 h-3.5 text-[#D52B1E] dark:text-[#E5484D]" />
-                        )}
-                        {settings.enableWeekAB && slot.weekType !== 'both' && (
+                      {settings.enableWeekAB && slot.weekType !== 'both' && (
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <Badge variant="neutral" size="xs">
                             W{slot.weekType}
                           </Badge>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                     <div className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300 truncate">
                       {subject?.shortCode ?? 'CLS'}
@@ -456,14 +416,13 @@ export function TimetablePage() {
                     ))}
 
                     {/* Restrained Class Blocks */}
-                    {daySlots.map((slot) => {
+                    {layoutOverlappingSlots(daySlots).map(({ slot, columnIndex, columnCount }) => {
                       const subject = subjectMap.get(slot.subjectId);
                       const sMin = timeToMinutes(slot.startTime);
                       const eMin = timeToMinutes(slot.endTime);
                       const top = ((sMin - startHour * 60) / 60) * HOUR_HEIGHT;
                       const height = Math.max(30, ((eMin - sMin) / 60) * HOUR_HEIGHT);
-                      const isConflict = conflictIds.has(slot.id);
-                      const accentColor = isConflict ? '#D52B1E' : subject?.color ?? '#52525b';
+                      const accentColor = subject?.color ?? '#52525b';
 
                       if (top + height < 0 || top > totalHeight) return null;
 
@@ -478,14 +437,12 @@ export function TimetablePage() {
                           style={{
                             top: Math.max(1, top + 1),
                             height: Math.max(28, height - 2),
+                            left: `calc(${(columnIndex / columnCount) * 100}% + 3px)`,
+                            width: `calc(${100 / columnCount}% - 6px)`,
                             borderLeftColor: accentColor,
-                            backgroundColor: isConflict ? '#D52B1E14' : `${accentColor}12`,
+                            backgroundColor: `${accentColor}12`,
                           }}
-                          className={`absolute inset-x-1 text-left rounded-[4px] border-l-2 px-2 py-1 overflow-hidden cursor-pointer transition-colors hover:z-20 flex flex-col justify-start ${
-                            isConflict
-                              ? 'border border-[#D52B1E]/50 z-10'
-                              : 'border border-zinc-200/60 dark:border-zinc-700 hover:border-zinc-400/80 dark:hover:border-zinc-600'
-                          }`}
+                          className="absolute text-left rounded-[4px] border border-zinc-200/60 dark:border-zinc-700 hover:border-zinc-400/80 dark:hover:border-zinc-600 border-l-2 px-2 py-1 overflow-hidden cursor-pointer transition-colors hover:z-20 flex flex-col justify-start"
                         >
                           <div className="flex items-start justify-between gap-1 w-full">
                             <div className="min-w-0">
@@ -496,19 +453,13 @@ export function TimetablePage() {
                                 {subject?.name}
                               </div>
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              {isConflict && (
-                                <AlertTriangle
-                                  className="w-3 h-3 text-[#D52B1E] dark:text-[#E5484D]"
-                                  aria-label="Schedule overlap detected"
-                                />
-                              )}
-                              {settings.enableWeekAB && slot.weekType !== 'both' && (
+                            {settings.enableWeekAB && slot.weekType !== 'both' && (
+                              <div className="flex items-center gap-1 shrink-0">
                                 <span className="rounded-[3px] px-1 py-px text-[9px] font-medium bg-white/80 dark:bg-zinc-900/80 text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60">
                                   W{slot.weekType}
                                 </span>
-                              )}
-                            </div>
+                              </div>
+                            )}
                           </div>
 
                           {height >= 54 && (
