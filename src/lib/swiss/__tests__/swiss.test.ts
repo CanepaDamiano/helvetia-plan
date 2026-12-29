@@ -359,6 +359,39 @@ describe('calculateSemesterSummary (Swiss double compensation)', () => {
     expect(summary.reasons.some((r) => /too many insufficient/i.test(r))).toBe(true);
   });
 
+  it('counts manual/exempted ECTS even when no grades are recorded', () => {
+    const sem = makeSemester({ manualEcts: 6 });
+    const summary = calculateSemesterSummary(sem, [], []);
+    expect(summary.status).toBe('no_grades');
+    expect(summary.manualEcts).toBe(6);
+    expect(summary.ectsAttempted).toBe(6);
+    expect(summary.ectsEarned).toBe(6);
+    expect(summary.overallAverage).toBeNull();
+  });
+
+  it('adds manual/exempted ECTS to totals without affecting overall average', () => {
+    const sem = makeSemester({ manualEcts: 4 });
+    const s1 = makeSubject({ id: 's1', name: 'Math', ects: 6 });
+    const s2 = makeSubject({ id: 's2', name: 'CS', ects: 4 });
+    const grades = [
+      makeGrade({ id: 'g1', subjectId: 's1', value: 5.0 }),
+      makeGrade({ id: 'g2', subjectId: 's2', value: 4.5 }),
+    ];
+    const summary = calculateSemesterSummary(sem, [s1, s2], grades);
+    expect(summary.overallAverage).toBeCloseTo(4.8, 4);
+    expect(summary.manualEcts).toBe(4);
+    expect(summary.ectsEarned).toBe(14);
+    expect(summary.ectsAttempted).toBe(14);
+  });
+
+  it('ignores missing or negative manual/exempted ECTS', () => {
+    const s1 = makeSubject({ id: 's1', name: 'Math', ects: 5 });
+    const g1 = makeGrade({ id: 'g1', subjectId: 's1', value: 5.0 });
+    expect(calculateSemesterSummary(makeSemester(), [s1], [g1]).manualEcts).toBe(0);
+    expect(calculateSemesterSummary(makeSemester({ manualEcts: -3 }), [s1], [g1]).ectsEarned).toBe(5);
+    expect(calculateSemesterSummary(makeSemester({ manualEcts: -3 }), [s1], [g1]).manualEcts).toBe(0);
+  });
+
   it('fails when overall average is below minOverallAverage', () => {
     const sem = makeSemester({
       promotionRules: {

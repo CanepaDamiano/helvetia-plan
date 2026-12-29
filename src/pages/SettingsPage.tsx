@@ -107,6 +107,7 @@ interface SemesterFormState {
   maxInsufficientGrades: string;
   minOverallAverage: string;
   useEctsWeighting: boolean;
+  manualEcts: string;
 }
 
 const DEFAULT_SEMESTER_FORM: SemesterFormState = {
@@ -119,6 +120,7 @@ const DEFAULT_SEMESTER_FORM: SemesterFormState = {
   maxInsufficientGrades: '2',
   minOverallAverage: '4.0',
   useEctsWeighting: true,
+  manualEcts: '0',
 };
 
 const ROUNDING_LABELS: Record<SwissRoundingMode, string> = {
@@ -395,6 +397,7 @@ export function SettingsPage() {
       maxInsufficientGrades: String(sem.promotionRules.maxInsufficientGrades),
       minOverallAverage: String(sem.promotionRules.minOverallAverage),
       useEctsWeighting: sem.promotionRules.useEctsWeighting,
+      manualEcts: String(sem.manualEcts ?? 0),
     });
     setSemError(null);
     setSemModalOpen(true);
@@ -410,6 +413,8 @@ export function SettingsPage() {
     const passingGrade = Number.parseFloat(semForm.passingGrade);
     const minOverallAverage = Number.parseFloat(semForm.minOverallAverage);
     const maxInsufficientGrades = Number.parseInt(semForm.maxInsufficientGrades, 10);
+    const manualEctsRaw = semForm.manualEcts.trim();
+    const manualEcts = manualEctsRaw === '' ? 0 : Number.parseFloat(manualEctsRaw);
 
     if (!Number.isFinite(passingGrade) || passingGrade < 1 || passingGrade > 6) {
       setSemError('Passing grade must be between 1.0 and 6.0.');
@@ -423,12 +428,17 @@ export function SettingsPage() {
       setSemError('Max insufficient grades must be 0 or greater.');
       return;
     }
+    if (!Number.isFinite(manualEcts) || manualEcts < 0) {
+      setSemError('Manual / exempted ECTS must be 0 or greater.');
+      return;
+    }
 
     const payload = {
       name,
       startDate: semForm.startDate,
       endDate: semForm.endDate,
       roundingMode: semForm.roundingMode,
+      manualEcts,
       promotionRules: {
         passingGrade,
         useDoubleCompensation: semForm.useDoubleCompensation,
@@ -574,6 +584,7 @@ export function SettingsPage() {
                     {sem.promotionRules.maxInsufficientGrades} insuff. ·{' '}
                     {sem.promotionRules.useDoubleCompensation ? '2× comp.' : '1× comp.'} ·{' '}
                     {sem.promotionRules.useEctsWeighting ? 'ECTS' : 'Coeff.'}
+                    {(sem.manualEcts ?? 0) > 0 ? ` · +${sem.manualEcts} manual ECTS` : ''}
                   </p>
                 </div>
 
@@ -1766,6 +1777,24 @@ export function SettingsPage() {
                 className={`${INPUT_CLASS} tabular-nums`}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1">
+              Manual / Exempted ECTS
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={180}
+              step={0.5}
+              value={semForm.manualEcts}
+              onChange={(e) => setSemForm((prev) => ({ ...prev, manualEcts: e.target.value }))}
+              className={`${INPUT_CLASS} tabular-nums`}
+            />
+            <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+              Credits earned without a grade, e.g. course exemptions. Added to total ECTS without affecting your average.
+            </p>
           </div>
 
           <div className="space-y-2 pt-1">

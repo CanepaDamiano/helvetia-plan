@@ -52,6 +52,8 @@ export function SubjectsPage() {
     () => semesterSubjects.reduce((sum, s) => sum + s.ects, 0),
     [semesterSubjects]
   );
+  const manualEcts =
+    activeSemester?.manualEcts && activeSemester.manualEcts > 0 ? activeSemester.manualEcts : 0;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
@@ -178,7 +180,9 @@ export function SubjectsPage() {
           </h1>
           <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">
             {semesterSubjects.length} {semesterSubjects.length === 1 ? 'subject' : 'subjects'} &middot;{' '}
-            {totalEcts} ECTS &middot; {activeSemester?.name ?? 'No active semester'}
+            {totalEcts + manualEcts} ECTS
+            {manualEcts > 0 ? ` (${manualEcts} manual)` : ''} &middot;{' '}
+            {activeSemester?.name ?? 'No active semester'}
           </p>
         </div>
 

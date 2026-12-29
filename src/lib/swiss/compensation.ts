@@ -27,6 +27,7 @@ export interface SemesterSummaryResult {
   overallRounded: number | null;
   ectsAttempted: number;
   ectsEarned: number;
+  manualEcts: number;
   subjectResults: SubjectCompensationResult[];
   deficitPoints: number;
   surplusPoints: number;
@@ -84,8 +85,14 @@ export function calculateSemesterSummary(
   });
 
   const gradedResults = subjectResults.filter((r) => r.average.roundedAverage !== null);
+  const manualEcts =
+    typeof semester.manualEcts === 'number' &&
+    Number.isFinite(semester.manualEcts) &&
+    semester.manualEcts > 0
+      ? roundClean(semester.manualEcts)
+      : 0;
   const ectsAttempted = roundClean(
-    semesterSubjects.reduce((sum, s) => sum + (s.ects > 0 ? s.ects : 0), 0),
+    semesterSubjects.reduce((sum, s) => sum + (s.ects > 0 ? s.ects : 0), 0) + manualEcts,
   );
   const ectsEarned = roundClean(
     gradedResults.reduce((sum, r) => {
@@ -93,7 +100,7 @@ export function calculateSemesterSummary(
       return rounded + EPS >= rules.passingGrade && r.subject.ects > 0
         ? sum + r.subject.ects
         : sum;
-    }, 0),
+    }, 0) + manualEcts,
   );
 
   if (gradedResults.length === 0) {
@@ -101,7 +108,8 @@ export function calculateSemesterSummary(
       overallAverage: null,
       overallRounded: null,
       ectsAttempted,
-      ectsEarned: 0,
+      ectsEarned: manualEcts,
+      manualEcts,
       subjectResults,
       deficitPoints: 0,
       surplusPoints: 0,
@@ -196,6 +204,7 @@ export function calculateSemesterSummary(
     overallRounded,
     ectsAttempted,
     ectsEarned,
+    manualEcts,
     subjectResults,
     deficitPoints,
     surplusPoints,

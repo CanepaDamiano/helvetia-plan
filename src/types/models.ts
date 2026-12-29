@@ -44,6 +44,7 @@ export interface Semester {
   isActive: boolean;
   roundingMode: SwissRoundingMode;
   promotionRules: PromotionRules;
+  manualEcts?: number;
 }
 
 export interface GradeCategory {

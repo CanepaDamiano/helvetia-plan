@@ -322,6 +322,7 @@ export function DashboardPage({ onNavigate, onOpenQuickAdd }: DashboardPageProps
               </div>
               <span className="text-[11px] text-zinc-600 dark:text-zinc-300 tabular-nums shrink-0">
                 {semesterSubjects.length} subj
+                {summary && summary.manualEcts > 0 ? ` · +${summary.manualEcts}` : ''}
               </span>
             </div>
           </div>

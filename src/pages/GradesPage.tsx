@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   FlaskConical,
   Pencil,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useAppStore } from '../store/useAppStore';
@@ -68,6 +70,7 @@ export function GradesPage() {
   const addGrade = useAppStore((s) => s.addGrade);
   const updateGrade = useAppStore((s) => s.updateGrade);
   const deleteGrade = useAppStore((s) => s.deleteGrade);
+  const updateSemester = useAppStore((s) => s.updateSemester);
 
   const activeSemester = useMemo(
     () => semesters.find((s) => s.id === activeSemesterId) ?? semesters[0],
@@ -88,6 +91,8 @@ export function GradesPage() {
   );
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<GradeEntry | null>(null);
+  const [editingManualEcts, setEditingManualEcts] = useState(false);
+  const [manualEctsInput, setManualEctsInput] = useState('0');
 
   // "What Do I Need?" inline solver state
   const [solverSubjectId, setSolverSubjectId] = useState<string>('');
@@ -390,15 +395,82 @@ export function GradesPage() {
 
           {/* ECTS */}
           <div className="col-span-2 lg:col-span-3 p-4 flex flex-col justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-300">
-              Credits (ECTS)
-            </span>
-            <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-2xl font-semibold tracking-tight leading-none text-zinc-900 dark:text-zinc-100">
-                {summary.ectsEarned}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-300">
+                Credits (ECTS)
               </span>
-              <span className="text-xs text-zinc-600">/ {summary.ectsAttempted} attempted</span>
+              {activeSemester && !editingManualEcts && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualEctsInput(String(summary.manualEcts));
+                    setEditingManualEcts(true);
+                  }}
+                  title="Add or edit manual/exempted ECTS credits"
+                  className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                >
+                  {summary.manualEcts > 0 ? (
+                    <>
+                      <Pencil className="w-2.5 h-2.5" />
+                      Edit
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-2.5 h-2.5" />
+                      Manual
+                    </>
+                  )}
+                </button>
+              )}
             </div>
+
+            {editingManualEcts && activeSemester ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const parsed = manualEctsInput.trim() === '' ? 0 : Number.parseFloat(manualEctsInput);
+                  if (Number.isFinite(parsed) && parsed >= 0) {
+                    updateSemester(activeSemester.id, { manualEcts: parsed });
+                  }
+                  setEditingManualEcts(false);
+                }}
+                className="mt-2 flex items-center gap-1.5"
+              >
+                <input
+                  type="number"
+                  min={0}
+                  max={180}
+                  step={0.5}
+                  autoFocus
+                  aria-label="Manual or exempted ECTS credits"
+                  value={manualEctsInput}
+                  onChange={(e) => setManualEctsInput(e.target.value)}
+                  className="w-20 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111114] px-2 py-1 text-xs tabular-nums text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600"
+                />
+                <button
+                  type="submit"
+                  aria-label="Save manual ECTS"
+                  className="p-1 rounded-md bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white cursor-pointer"
+                >
+                  <Check className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Cancel manual ECTS edit"
+                  onClick={() => setEditingManualEcts(false)}
+                  className="p-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </form>
+            ) : (
+              <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-2xl font-semibold tracking-tight leading-none text-zinc-900 dark:text-zinc-100">
+                  {summary.ectsEarned}
+                </span>
+                <span className="text-xs text-zinc-600">/ {summary.ectsAttempted} attempted</span>
+              </div>
+            )}
             <span
               className={`text-[11px] mt-1 tabular-nums ${
                 summary.insufficientCount > rules.maxInsufficientGrades
@@ -407,6 +479,7 @@ export function GradesPage() {
               }`}
             >
               {summary.subjectResults.length} subject{summary.subjectResults.length === 1 ? '' : 's'}
+              {summary.manualEcts > 0 ? ` · +${summary.manualEcts} manual` : ''}
             </span>
           </div>
         </div>
