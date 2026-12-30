@@ -545,6 +545,50 @@ describe('exportToICS', () => {
     expect(ics).toContain('SUMMARY:Final Exam\r\n');
   });
 
+  it('exports multi-day holidays (all-day exclusive DTEND) and multi-day timed events', () => {
+    const sem = makeSemester();
+    const tasks: TaskItem[] = [
+      {
+        id: 't-hol',
+        semesterId: 'sem-1',
+        title: 'Winter Break',
+        description: '',
+        type: 'holiday',
+        status: 'todo',
+        priority: 'low',
+        dueDate: '2026-12-24',
+        endDate: '2027-01-03',
+        subtasks: [],
+      },
+      {
+        id: 't-evt',
+        semesterId: 'sem-1',
+        title: 'Hackathon',
+        description: '',
+        type: 'event',
+        status: 'todo',
+        priority: 'medium',
+        dueDate: '2026-11-20',
+        endDate: '2026-11-22',
+        dueTime: '09:00',
+        dueEndTime: '17:00',
+        room: 'Main Hall',
+        subtasks: [],
+      },
+    ];
+
+    const ics = exportToICS(sem, [], [], tasks);
+    expect(ics).toContain('DTSTART;VALUE=DATE:20261224\r\n');
+    expect(ics).toContain('DTEND;VALUE=DATE:20270104\r\n');
+    expect(ics).toContain('SUMMARY:Winter Break\r\n');
+    expect(ics).toContain('Type: Holiday');
+
+    expect(ics).toContain('DTSTART:20261120T090000\r\n');
+    expect(ics).toContain('DTEND:20261122T170000\r\n');
+    expect(ics).toContain('LOCATION:Main Hall\r\n');
+    expect(ics).toContain('Type: Event');
+  });
+
   it('treats all slots as weekly when enableWeekAB is false', () => {
     const sem = makeSemester();
     const subject = makeSubject({ id: 's1', name: 'Linear Algebra' });

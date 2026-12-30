@@ -174,6 +174,41 @@ describe('notificationPlanner', () => {
     expect(examToday?.body).toContain('in HEIA_C20.18');
   });
 
+  it('skips holiday reminders and labels event reminders properly', () => {
+    const now = new Date(2026, 9, 12, 8, 0);
+    const state = makeState({ classMinutesBefore: 15 }, '24h');
+    state.tasks.push(
+      {
+        id: 't-hol',
+        semesterId: 'sem-1',
+        title: 'Autumn Break',
+        description: '',
+        type: 'holiday',
+        status: 'todo',
+        priority: 'low',
+        dueDate: '2026-10-13',
+        endDate: '2026-10-17',
+        subtasks: [],
+      },
+      {
+        id: 't-ev',
+        semesterId: 'sem-1',
+        title: 'Career Fair',
+        description: '',
+        type: 'event',
+        status: 'todo',
+        priority: 'medium',
+        dueDate: '2026-10-13',
+        subtasks: [],
+      },
+    );
+
+    const planned = buildUpcomingNotifications(state, now, 3);
+    expect(planned.some((p) => p.title.includes('Autumn Break'))).toBe(false);
+    expect(planned.some((p) => p.title === 'Event today: Career Fair')).toBe(true);
+    expect(planned.some((p) => p.title === 'Event tomorrow: Career Fair')).toBe(true);
+  });
+
   it('generates deterministic positive 31-bit integer IDs', () => {
     const id1 = hashToInt32('class:slot-1:2026-10-12:15');
     const id2 = hashToInt32('class:slot-1:2026-10-12:15');

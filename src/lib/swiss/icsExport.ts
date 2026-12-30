@@ -107,6 +107,10 @@ function taskTypeLabel(type: TaskItem['type']): string {
       return 'Project';
     case 'reading':
       return 'Reading';
+    case 'event':
+      return 'Event';
+    case 'holiday':
+      return 'Holiday';
     default:
       return 'Homework';
   }
@@ -187,7 +191,10 @@ export function exportToICS(
   for (const task of semesterTasks) {
     const due = parseISODate(task.dueDate);
     if (!due) continue;
-    const nextDay = addDaysUTC(due, 1);
+    const parsedEnd = task.endDate ? parseISODate(task.endDate) : null;
+    const hasMultiDayEnd = Boolean(parsedEnd && parsedEnd.getTime() > due.getTime());
+    const lastDay = hasMultiDayEnd && parsedEnd ? parsedEnd : due;
+    const nextDay = addDaysUTC(lastDay, 1);
     const subject = task.subjectId ? subjectById.get(task.subjectId) : undefined;
     const summary = task.title;
 
@@ -205,9 +212,16 @@ export function exportToICS(
     lines.push(`DTSTAMP:${dtStamp}`);
     if (startParts) {
       const startTimeStr = `${pad2(startParts.h)}:${pad2(startParts.m)}`;
-      const { endDate, endTime } = computeTaskEnd(due, startParts, task.dueEndTime, task.estimatedMinutes);
-      lines.push(`DTSTART:${formatICSDateTimeLocal(due, startTimeStr)}`);
-      lines.push(`DTEND:${formatICSDateTimeLocal(endDate, endTime)}`);
+      if (hasMultiDayEnd && parsedEnd) {
+        const endParts = parseValidTime(task.dueEndTime);
+        const endTimeStr = endParts ? `${pad2(endParts.h)}:${pad2(endParts.m)}` : startTimeStr;
+        lines.push(`DTSTART:${formatICSDateTimeLocal(due, startTimeStr)}`);
+        lines.push(`DTEND:${formatICSDateTimeLocal(parsedEnd, endTimeStr)}`);
+      } else {
+        const { endDate, endTime } = computeTaskEnd(due, startParts, task.dueEndTime, task.estimatedMinutes);
+        lines.push(`DTSTART:${formatICSDateTimeLocal(due, startTimeStr)}`);
+        lines.push(`DTEND:${formatICSDateTimeLocal(endDate, endTime)}`);
+      }
     } else {
       lines.push(`DTSTART;VALUE=DATE:${formatICSDateOnly(due)}`);
       lines.push(`DTEND;VALUE=DATE:${formatICSDateOnly(nextDay)}`);

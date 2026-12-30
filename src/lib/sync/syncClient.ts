@@ -188,6 +188,8 @@ export interface GoogleCalendarPreferences {
   includeHomework: boolean;
   includeProjects: boolean;
   includeReadings: boolean;
+  includeEvents: boolean;
+  includeHolidays: boolean;
   includeCompleted: boolean;
 }
 

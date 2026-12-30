@@ -121,7 +121,9 @@ export function buildUpcomingNotifications(
   );
 
   for (const task of openTasks) {
+    if (task.type === 'holiday') continue;
     const isExam = task.type === 'exam';
+    const isEvent = task.type === 'event';
     if (isExam && !prefs.examReminders) continue;
     if (!isExam && !prefs.taskReminders) continue;
 
@@ -138,7 +140,7 @@ export function buildUpcomingNotifications(
         }`
       : '';
     const roomSuffix = task.room ? ` in ${task.room}` : '';
-    const taskBody = `${isExam ? 'Exam' : task.type[0].toUpperCase() + task.type.slice(1)}${subjectSuffix}${timeSuffix}${roomSuffix}`;
+    const taskBody = `${isExam ? 'Exam' : isEvent ? 'Event' : task.type[0].toUpperCase() + task.type.slice(1)}${subjectSuffix}${timeSuffix}${roomSuffix}`;
 
     // Morning-of reminder
     const sameDayFire = new Date(
@@ -151,11 +153,15 @@ export function buildUpcomingNotifications(
       0,
     );
     if (sameDayFire > now && sameDayFire <= horizonEnd) {
-      const dedupKey = `${isExam ? 'exam' : 'task'}:${task.id}:today:${toLocalDateKey(sameDayFire)}`;
+      const dedupKey = `${isExam ? 'exam' : isEvent ? 'event' : 'task'}:${task.id}:today:${toLocalDateKey(sameDayFire)}`;
       results.push({
         id: hashToInt32(dedupKey),
         dedupKey,
-        title: isExam ? `Exam today: ${task.title}` : `Due today: ${task.title}`,
+        title: isExam
+          ? `Exam today: ${task.title}`
+          : isEvent
+            ? `Event today: ${task.title}`
+            : `Due today: ${task.title}`,
         body: taskBody,
         fireAt: sameDayFire,
         category: isExam ? 'exam' : 'task',
@@ -175,11 +181,15 @@ export function buildUpcomingNotifications(
         0,
       );
       if (dayBeforeFire > now && dayBeforeFire <= horizonEnd) {
-        const dedupKey = `${isExam ? 'exam' : 'task'}:${task.id}:tomorrow:${toLocalDateKey(dayBeforeFire)}`;
+        const dedupKey = `${isExam ? 'exam' : isEvent ? 'event' : 'task'}:${task.id}:tomorrow:${toLocalDateKey(dayBeforeFire)}`;
         results.push({
           id: hashToInt32(dedupKey),
           dedupKey,
-          title: isExam ? `Exam tomorrow: ${task.title}` : `Due tomorrow: ${task.title}`,
+          title: isExam
+            ? `Exam tomorrow: ${task.title}`
+            : isEvent
+              ? `Event tomorrow: ${task.title}`
+              : `Due tomorrow: ${task.title}`,
           body: taskBody,
           fireAt: dayBeforeFire,
           category: isExam ? 'exam' : 'task',

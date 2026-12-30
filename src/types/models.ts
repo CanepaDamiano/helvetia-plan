@@ -107,10 +107,11 @@ export interface TaskItem {
   subjectId?: string;
   title: string;
   description: string;
-  type: 'homework' | 'exam' | 'project' | 'reading';
+  type: 'homework' | 'exam' | 'project' | 'reading' | 'event' | 'holiday';
   status: 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high';
   dueDate: string;
+  endDate?: string;
   dueTime?: string;
   dueEndTime?: string;
   room?: string;

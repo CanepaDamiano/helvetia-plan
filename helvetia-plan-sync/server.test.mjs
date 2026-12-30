@@ -202,6 +202,7 @@ test('calendar feed endpoints require separate tokens and serve filtered RFC 554
       tasks: [
         { id: 't-1', semesterId: 'sem-1', subjectId: 'subj-1', title: 'Midterm Exam', type: 'exam', status: 'todo', priority: 'high', dueDate: '2026-11-10' },
         { id: 't-2', semesterId: 'sem-1', subjectId: 'subj-1', title: 'Oral Exam', type: 'exam', status: 'todo', priority: 'high', dueDate: '2026-11-12', dueTime: '09:30', dueEndTime: '11:15', room: 'HEIA_C20.18', estimatedMinutes: 90 },
+        { id: 't-3', semesterId: 'sem-1', title: 'Christmas Break', type: 'holiday', status: 'todo', priority: 'low', dueDate: '2026-12-24', endDate: '2026-12-26' },
       ],
       studySessions: [],
       settings: { enableWeekAB: false },
@@ -228,6 +229,9 @@ test('calendar feed endpoints require separate tokens and serve filtered RFC 554
     assert.ok(tasksIcs.includes('DTSTART:20261112T093000'));
     assert.ok(tasksIcs.includes('DTEND:20261112T111500'));
     assert.ok(tasksIcs.includes('LOCATION:HEIA_C20.18'));
+    assert.ok(tasksIcs.includes('SUMMARY:Christmas Break'));
+    assert.ok(tasksIcs.includes('DTSTART;VALUE=DATE:20261224'));
+    assert.ok(tasksIcs.includes('DTEND;VALUE=DATE:20261227'));
     assert.ok(!tasksIcs.includes('SUMMARY:Linear Algebra'));
 
     const unknownFeed = await fetch(`${baseUrl}/api/calendar/${feedsBody.calendarToken}/unknown.ics`);
@@ -283,6 +287,8 @@ test('google calendar oauth endpoints enforce configuration and validate CSRF st
       includeHomework: true,
       includeProjects: true,
       includeReadings: true,
+      includeEvents: true,
+      includeHolidays: true,
       includeCompleted: false,
     });
 

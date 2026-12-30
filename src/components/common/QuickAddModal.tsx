@@ -49,6 +49,7 @@ export function QuickAddModal({
   const [taskPriority, setTaskPriority] = useState<TaskItem['priority']>('medium');
   const [taskSubjectId, setTaskSubjectId] = useState('');
   const [taskDueDate, setTaskDueDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [taskEndDate, setTaskEndDate] = useState('');
   const [taskDueTime, setTaskDueTime] = useState('');
   const [taskDueEndTime, setTaskDueEndTime] = useState('');
   const [taskRoom, setTaskRoom] = useState('');
@@ -88,6 +89,7 @@ export function QuickAddModal({
     setGradeWeight('1');
     setGradeWhatIf(false);
     setTaskDueDate(format(new Date(), 'yyyy-MM-dd'));
+    setTaskEndDate('');
     setTaskDueTime('');
     setTaskDueEndTime('');
     setTaskRoom('');
@@ -112,6 +114,10 @@ export function QuickAddModal({
         setError('End time must be after start time.');
         return;
       }
+      if (taskEndDate && taskEndDate < taskDueDate) {
+        setError('End date cannot be before start date.');
+        return;
+      }
       addTask({
         semesterId: activeSemesterId,
         subjectId: taskSubjectId || undefined,
@@ -121,6 +127,7 @@ export function QuickAddModal({
         status: 'todo',
         priority: taskPriority,
         dueDate: taskDueDate,
+        endDate: taskEndDate && taskEndDate > taskDueDate ? taskEndDate : undefined,
         dueTime: taskDueTime || undefined,
         dueEndTime: taskDueTime && taskDueEndTime ? taskDueEndTime : undefined,
         room: taskRoom.trim() || undefined,
@@ -276,6 +283,8 @@ export function QuickAddModal({
                   <option value="exam">Exam</option>
                   <option value="project">Project</option>
                   <option value="reading">Reading</option>
+                  <option value="event">Event</option>
+                  <option value="holiday">Holiday / Vacation</option>
                 </select>
               </div>
               <div>
@@ -292,30 +301,60 @@ export function QuickAddModal({
               </div>
             </div>
 
+            <div>
+              <label className={labelClass}>Subject</label>
+              <select
+                value={taskSubjectId}
+                onChange={(e) => setTaskSubjectId(e.target.value)}
+                className={inputClass}
+              >
+                <option value="">General (no subject)</option>
+                {semesterSubjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.shortCode} — {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={labelClass}>Subject</label>
-                <select
-                  value={taskSubjectId}
-                  onChange={(e) => setTaskSubjectId(e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">General (no subject)</option>
-                  {semesterSubjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.shortCode} — {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Due Date</label>
+                <label className={labelClass}>Start / Due Date</label>
                 <input
                   type="date"
                   value={taskDueDate}
-                  onChange={(e) => setTaskDueDate(e.target.value)}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setTaskDueDate(nextStart);
+                    if (taskEndDate && taskEndDate < nextStart) {
+                      setTaskEndDate(nextStart);
+                    }
+                  }}
                   className={`${inputClass} tabular-nums`}
                 />
+              </div>
+              <div>
+                <label className={labelClass}>End Date (optional)</label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    min={taskDueDate}
+                    value={taskEndDate}
+                    onChange={(e) => setTaskEndDate(e.target.value)}
+                    className={`${inputClass} tabular-nums`}
+                  />
+                  {taskEndDate && (
+                    <button
+                      type="button"
+                      onClick={() => setTaskEndDate('')}
+                      aria-label="Clear end date"
+                      title="Single day"
+                      className="shrink-0 p-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

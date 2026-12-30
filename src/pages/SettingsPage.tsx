@@ -317,6 +317,8 @@ export function SettingsPage() {
     includeHomework: true,
     includeProjects: true,
     includeReadings: true,
+    includeEvents: true,
+    includeHolidays: true,
     includeCompleted: false,
   };
 
@@ -1350,6 +1352,8 @@ export function SettingsPage() {
                           { key: 'includeHomework', label: 'Homework' },
                           { key: 'includeProjects', label: 'Projects' },
                           { key: 'includeReadings', label: 'Readings' },
+                          { key: 'includeEvents', label: 'Events' },
+                          { key: 'includeHolidays', label: 'Holidays / Vacations' },
                           { key: 'includeCompleted', label: 'Completed tasks' },
                         ] as Array<{ key: keyof GoogleCalendarPreferences; label: string }>
                       ).map((item) => {

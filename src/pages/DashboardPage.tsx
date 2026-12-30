@@ -113,10 +113,23 @@ export function DashboardPage({ onNavigate, onOpenQuickAdd }: DashboardPageProps
     return upcoming?.id ?? null;
   }, [todaysClasses, currentMinutes]);
 
+  const activeHoliday = useMemo(() => {
+    if (!activeSemester) return null;
+    return (
+      tasks.find(
+        (t) =>
+          t.semesterId === activeSemester.id &&
+          t.type === 'holiday' &&
+          todayIso >= t.dueDate &&
+          todayIso <= (t.endDate && t.endDate > t.dueDate ? t.endDate : t.dueDate)
+      ) ?? null
+    );
+  }, [tasks, activeSemester, todayIso]);
+
   const upcomingTasks = useMemo(() => {
     if (!activeSemester) return [];
     return tasks
-      .filter((t) => t.semesterId === activeSemester.id && t.status !== 'done')
+      .filter((t) => t.semesterId === activeSemester.id && t.status !== 'done' && t.type !== 'holiday')
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
       .slice(0, 6);
   }, [tasks, activeSemester]);
@@ -390,6 +403,20 @@ export function DashboardPage({ onNavigate, onOpenQuickAdd }: DashboardPageProps
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>
+
+          {activeHoliday && (
+            <div className="px-4 py-2.5 border-b border-emerald-500/20 bg-emerald-500/10 dark:bg-emerald-500/15 flex items-center justify-between gap-2 text-xs text-emerald-800 dark:text-emerald-200">
+              <span className="font-medium truncate">Holiday: {activeHoliday.title}</span>
+              {activeHoliday.endDate && activeHoliday.endDate > activeHoliday.dueDate && (
+                <span className="text-[11px] tabular-nums shrink-0 opacity-85">
+                  {format(parseISO(activeHoliday.dueDate), 'MMM d')}–
+                  {parseISO(activeHoliday.dueDate).getMonth() === parseISO(activeHoliday.endDate).getMonth()
+                    ? format(parseISO(activeHoliday.endDate), 'd')
+                    : format(parseISO(activeHoliday.endDate), 'MMM d')}
+                </span>
+              )}
+            </div>
+          )}
 
           {todaysClasses.length === 0 ? (
             <div className="p-4">
@@ -682,7 +709,13 @@ export function DashboardPage({ onNavigate, onOpenQuickAdd }: DashboardPageProps
                           )}
                           <span>&middot;</span>
                           <span className="tabular-nums">
-                            {format(parseISO(task.dueDate), 'MMM d')}
+                            {task.endDate && task.endDate > task.dueDate
+                              ? `${format(parseISO(task.dueDate), 'MMM d')}–${
+                                  parseISO(task.dueDate).getMonth() === parseISO(task.endDate).getMonth()
+                                    ? format(parseISO(task.endDate), 'd')
+                                    : format(parseISO(task.endDate), 'MMM d')
+                                }`
+                              : format(parseISO(task.dueDate), 'MMM d')}
                           </span>
                           {task.dueTime && (
                             <>

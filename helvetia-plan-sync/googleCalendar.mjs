@@ -15,6 +15,8 @@ export const DEFAULT_GOOGLE_PREFERENCES = {
   includeHomework: true,
   includeProjects: true,
   includeReadings: true,
+  includeEvents: true,
+  includeHolidays: true,
   includeCompleted: false,
 };
 
@@ -41,6 +43,14 @@ function normalizePreferences(raw) {
       typeof src.includeReadings === 'boolean'
         ? src.includeReadings
         : DEFAULT_GOOGLE_PREFERENCES.includeReadings,
+    includeEvents:
+      typeof src.includeEvents === 'boolean'
+        ? src.includeEvents
+        : DEFAULT_GOOGLE_PREFERENCES.includeEvents,
+    includeHolidays:
+      typeof src.includeHolidays === 'boolean'
+        ? src.includeHolidays
+        : DEFAULT_GOOGLE_PREFERENCES.includeHolidays,
     includeCompleted:
       typeof src.includeCompleted === 'boolean'
         ? src.includeCompleted
@@ -128,6 +138,10 @@ function taskTypeLabel(type) {
       return 'Project';
     case 'reading':
       return 'Reading';
+    case 'event':
+      return 'Event';
+    case 'holiday':
+      return 'Holiday';
     default:
       return 'Homework';
   }
@@ -146,6 +160,10 @@ function shouldIncludeTask(task, preferences) {
       return preferences.includeProjects;
     case 'reading':
       return preferences.includeReadings;
+    case 'event':
+      return preferences.includeEvents;
+    case 'holiday':
+      return preferences.includeHolidays;
     case 'homework':
     default:
       return preferences.includeHomework;
@@ -224,7 +242,10 @@ function buildDesiredEvents(appState, timeZone, rawPreferences) {
     }
     const due = parseISODate(task.dueDate);
     if (!due) continue;
-    const nextDay = addDaysUTC(due, 1);
+    const parsedEnd = parseISODate(task.endDate);
+    const hasMultiDayEnd = Boolean(parsedEnd && parsedEnd.getTime() > due.getTime());
+    const lastDay = hasMultiDayEnd ? parsedEnd : due;
+    const nextDay = addDaysUTC(lastDay, 1);
     const subject = task.subjectId ? subjectById.get(task.subjectId) : undefined;
 
     const descParts = [];
@@ -240,9 +261,16 @@ function buildDesiredEvents(appState, timeZone, rawPreferences) {
     let endField;
     if (startParts) {
       const startTimeStr = `${pad2(startParts.h)}:${pad2(startParts.m)}`;
-      const { endDate, endTime } = computeTaskEnd(due, startParts, task.dueEndTime, task.estimatedMinutes);
-      startField = { dateTime: formatLocalDateTime(due, startTimeStr), timeZone };
-      endField = { dateTime: formatLocalDateTime(endDate, endTime), timeZone };
+      if (hasMultiDayEnd) {
+        const endParts = parseValidTime(task.dueEndTime);
+        const endTimeStr = endParts ? `${pad2(endParts.h)}:${pad2(endParts.m)}` : startTimeStr;
+        startField = { dateTime: formatLocalDateTime(due, startTimeStr), timeZone };
+        endField = { dateTime: formatLocalDateTime(lastDay, endTimeStr), timeZone };
+      } else {
+        const { endDate, endTime } = computeTaskEnd(due, startParts, task.dueEndTime, task.estimatedMinutes);
+        startField = { dateTime: formatLocalDateTime(due, startTimeStr), timeZone };
+        endField = { dateTime: formatLocalDateTime(endDate, endTime), timeZone };
+      }
     } else {
       startField = { date: formatDateOnly(due) };
       endField = { date: formatDateOnly(nextDay) };

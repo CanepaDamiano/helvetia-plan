@@ -45,6 +45,8 @@ const TYPE_LABEL: Record<TaskItem['type'], string> = {
   exam: 'Exam',
   project: 'Project',
   reading: 'Reading',
+  event: 'Event',
+  holiday: 'Holiday',
 };
 
 const STATUS_COLUMNS: Array<{ id: TaskItem['status']; label: string }> = [
@@ -83,6 +85,7 @@ export function TasksPage() {
   const [priority, setPriority] = useState<TaskItem['priority']>('medium');
   const [subjectId, setSubjectId] = useState('');
   const [dueDate, setDueDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [endDate, setEndDate] = useState('');
   const [dueTime, setDueTime] = useState('');
   const [dueEndTime, setDueEndTime] = useState('');
   const [room, setRoom] = useState('');
@@ -116,10 +119,12 @@ export function TasksPage() {
           if (!haystack.includes(q)) return false;
         }
         if (timeFilter !== 'all') {
-          const diff = differenceInCalendarDays(parseISO(task.dueDate), today);
-          if (timeFilter === 'overdue' && !(diff < 0 && task.status !== 'done')) return false;
-          if (timeFilter === 'today' && diff !== 0) return false;
-          if (timeFilter === 'upcoming' && !(diff > 0 && task.status !== 'done')) return false;
+          const effectiveEnd = task.endDate && task.endDate > task.dueDate ? task.endDate : task.dueDate;
+          const startDiff = differenceInCalendarDays(parseISO(task.dueDate), today);
+          const endDiff = differenceInCalendarDays(parseISO(effectiveEnd), today);
+          if (timeFilter === 'overdue' && !(endDiff < 0 && task.status !== 'done' && task.type !== 'holiday')) return false;
+          if (timeFilter === 'today' && !(startDiff <= 0 && endDiff >= 0)) return false;
+          if (timeFilter === 'upcoming' && !(startDiff > 0 && task.status !== 'done')) return false;
         }
         return true;
       })
@@ -139,12 +144,13 @@ export function TasksPage() {
 
   const overdueCount = useMemo(
     () =>
-      tasks.filter(
-        (t) =>
-          t.semesterId === activeSemesterId &&
-          t.status !== 'done' &&
-          differenceInCalendarDays(parseISO(t.dueDate), today) < 0
-      ).length,
+      tasks.filter((t) => {
+        if (t.semesterId !== activeSemesterId || t.status === 'done' || t.type === 'holiday') {
+          return false;
+        }
+        const effectiveEnd = t.endDate && t.endDate > t.dueDate ? t.endDate : t.dueDate;
+        return differenceInCalendarDays(parseISO(effectiveEnd), today) < 0;
+      }).length,
     [tasks, activeSemesterId]
   );
 
@@ -158,6 +164,7 @@ export function TasksPage() {
     setPriority('medium');
     setSubjectId(semesterSubjects[0]?.id ?? '');
     setDueDate(presetDate ?? format(new Date(), 'yyyy-MM-dd'));
+    setEndDate('');
     setDueTime('');
     setDueEndTime('');
     setRoom('');
@@ -177,6 +184,7 @@ export function TasksPage() {
     setPriority(task.priority);
     setSubjectId(task.subjectId ?? '');
     setDueDate(task.dueDate);
+    setEndDate(task.endDate ?? '');
     setDueTime(task.dueTime ?? '');
     setDueEndTime(task.dueEndTime ?? '');
     setRoom(task.room ?? '');
@@ -204,6 +212,10 @@ export function TasksPage() {
       setFormError('End time must be after start time.');
       return;
     }
+    if (endDate && endDate < dueDate) {
+      setFormError('End date cannot be before start date.');
+      return;
+    }
 
     const payload = {
       semesterId: activeSemesterId,
@@ -214,6 +226,7 @@ export function TasksPage() {
       status,
       priority,
       dueDate,
+      endDate: endDate && endDate > dueDate ? endDate : undefined,
       dueTime: dueTime || undefined,
       dueEndTime: dueTime && dueEndTime ? dueEndTime : undefined,
       room: room.trim() || undefined,
@@ -233,15 +246,35 @@ export function TasksPage() {
     updateTask(task.id, { status: task.status === 'done' ? 'todo' : 'done' });
   };
 
+  const formatDateRangeLabel = (startIso: string, endIso?: string) => {
+    const start = parseISO(startIso);
+    if (!endIso || endIso <= startIso) return format(start, 'MMM d');
+    const end = parseISO(endIso);
+    return start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
+      ? `${format(start, 'MMM d')}–${format(end, 'd')}`
+      : `${format(start, 'MMM d')}–${format(end, 'MMM d')}`;
+  };
+
   const getDueMeta = (task: TaskItem) => {
-    if (task.status === 'done') {
-      return { label: format(parseISO(task.dueDate), 'MMM d'), className: 'text-zinc-600 dark:text-zinc-300' };
+    const hasRange = Boolean(task.endDate && task.endDate > task.dueDate);
+    const rangeLabel = formatDateRangeLabel(task.dueDate, task.endDate);
+    if (task.type === 'holiday') {
+      return { label: rangeLabel, className: 'text-emerald-700 dark:text-emerald-400 font-medium' };
     }
-    const days = differenceInCalendarDays(parseISO(task.dueDate), today);
-    if (days < 0) return { label: `${Math.abs(days)}d overdue`, className: 'text-[#D52B1E] dark:text-[#E5484D] font-medium' };
-    if (days === 0) return { label: 'Today', className: 'text-[#D52B1E] dark:text-[#E5484D] font-medium' };
-    if (days === 1) return { label: 'Tomorrow', className: 'text-amber-700 dark:text-amber-400 font-medium' };
-    return { label: format(parseISO(task.dueDate), 'MMM d'), className: 'text-zinc-600 dark:text-zinc-300' };
+    if (task.status === 'done') {
+      return { label: rangeLabel, className: 'text-zinc-600 dark:text-zinc-300' };
+    }
+    const startDiff = differenceInCalendarDays(parseISO(task.dueDate), today);
+    const endDiff = differenceInCalendarDays(parseISO(hasRange ? task.endDate! : task.dueDate), today);
+    if (hasRange) {
+      if (endDiff < 0) return { label: rangeLabel, className: 'text-[#D52B1E] dark:text-[#E5484D] font-medium' };
+      if (startDiff <= 0 && endDiff >= 0) return { label: rangeLabel, className: 'text-emerald-700 dark:text-emerald-400 font-medium' };
+      return { label: rangeLabel, className: 'text-zinc-600 dark:text-zinc-300' };
+    }
+    if (startDiff < 0) return { label: `${Math.abs(startDiff)}d overdue`, className: 'text-[#D52B1E] dark:text-[#E5484D] font-medium' };
+    if (startDiff === 0) return { label: 'Today', className: 'text-[#D52B1E] dark:text-[#E5484D] font-medium' };
+    if (startDiff === 1) return { label: 'Tomorrow', className: 'text-amber-700 dark:text-amber-400 font-medium' };
+    return { label: rangeLabel, className: 'text-zinc-600 dark:text-zinc-300' };
   };
 
   // Calendar dates
@@ -584,6 +617,8 @@ export function TasksPage() {
             <option value="exam">Exam</option>
             <option value="project">Project</option>
             <option value="reading">Reading</option>
+            <option value="event">Event</option>
+            <option value="holiday">Holiday / Vacation</option>
           </select>
         </div>
 
@@ -717,7 +752,11 @@ export function TasksPage() {
               const inMonth = isSameMonth(day, calendarMonth);
               const isToday = isSameDay(day, today);
               const dateKey = format(day, 'yyyy-MM-dd');
-              const dayTasks = filteredTasks.filter((t) => t.dueDate === dateKey);
+              const dayTasks = filteredTasks.filter((t) =>
+                t.endDate && t.endDate > t.dueDate
+                  ? dateKey >= t.dueDate && dateKey <= t.endDate
+                  : t.dueDate === dateKey
+              );
               return (
                 <div
                   key={dateKey}
@@ -738,6 +777,12 @@ export function TasksPage() {
                   <div className="mt-1 space-y-1">
                     {dayTasks.slice(0, 3).map((task) => {
                       const subj = task.subjectId ? subjectMap.get(task.subjectId) : undefined;
+                      const isHoliday = task.type === 'holiday';
+                      const isEvent = task.type === 'event';
+                      const isFirstDay = dateKey === task.dueDate;
+                      const pillColor = isHoliday
+                        ? '#10B981'
+                        : subj?.color ?? (isEvent ? '#3B82F6' : '#71717a');
                       return (
                         <button
                           key={task.id}
@@ -746,9 +791,11 @@ export function TasksPage() {
                             e.stopPropagation();
                             openEditModal(task);
                           }}
-                          className={`w-full text-left rounded-[3px] border-l-2 bg-zinc-100/80 dark:bg-zinc-800/70 px-1.5 py-0.5 text-[10px] font-medium text-zinc-800 dark:text-zinc-200 truncate block cursor-pointer hover:bg-zinc-200/80 dark:hover:bg-zinc-700/80 ${
-                            task.status === 'done' ? 'line-through opacity-55' : ''
-                          }`}
+                          className={`w-full text-left rounded-[3px] border-l-2 px-1.5 py-0.5 text-[10px] font-medium truncate block cursor-pointer ${
+                            isHoliday
+                              ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-500/25'
+                              : 'bg-zinc-100/80 dark:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200/80 dark:hover:bg-zinc-700/80'
+                          } ${task.status === 'done' ? 'line-through opacity-55' : ''}`}
                           title={[
                             task.dueTime
                               ? task.dueEndTime
@@ -756,15 +803,18 @@ export function TasksPage() {
                                 : formatTimeHHMM(task.dueTime, settings.timeFormat)
                               : '',
                             task.title,
+                            task.endDate && task.endDate > task.dueDate
+                              ? `(${formatDateRangeLabel(task.dueDate, task.endDate)})`
+                              : '',
                             task.room ? `(${task.room})` : '',
                           ]
                             .filter(Boolean)
                             .join(' ')}
                           style={{
-                            borderLeftColor: subj?.color ?? '#71717a',
+                            borderLeftColor: pillColor,
                           }}
                         >
-                          {task.dueTime
+                          {isFirstDay && task.dueTime
                             ? `${formatTimeHHMM(task.dueTime, settings.timeFormat)} ${task.title}`
                             : task.title}
                         </button>
@@ -832,13 +882,21 @@ export function TasksPage() {
               <label className={labelClass}>Type</label>
               <select
                 value={type}
-                onChange={(e) => setType(e.target.value as TaskItem['type'])}
+                onChange={(e) => {
+                  const nextType = e.target.value as TaskItem['type'];
+                  setType(nextType);
+                  if (!editingTask && nextType === 'holiday') {
+                    setSubjectId('');
+                  }
+                }}
                 className={inputClass}
               >
                 <option value="homework">Homework</option>
                 <option value="exam">Exam</option>
                 <option value="project">Project</option>
                 <option value="reading">Reading</option>
+                <option value="event">Event</option>
+                <option value="holiday">Holiday / Vacation</option>
               </select>
             </div>
             <div>
@@ -879,30 +937,60 @@ export function TasksPage() {
             </div>
           </div>
 
+          <div>
+            <label className={labelClass}>Subject</label>
+            <select
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">General (no subject)</option>
+              {semesterSubjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.shortCode} — {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Subject</label>
-              <select
-                value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
-                className={inputClass}
-              >
-                <option value="">General (no subject)</option>
-                {semesterSubjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.shortCode} — {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass}>Due Date</label>
+              <label className={labelClass}>Start / Due Date</label>
               <input
                 type="date"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                onChange={(e) => {
+                  const nextStart = e.target.value;
+                  setDueDate(nextStart);
+                  if (endDate && endDate < nextStart) {
+                    setEndDate(nextStart);
+                  }
+                }}
                 className={`${inputClass} tabular-nums`}
               />
+            </div>
+            <div>
+              <label className={labelClass}>End Date (optional)</label>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="date"
+                  min={dueDate}
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className={`${inputClass} tabular-nums`}
+                />
+                {endDate && (
+                  <button
+                    type="button"
+                    onClick={() => setEndDate('')}
+                    aria-label="Clear end date"
+                    title="Single day"
+                    className="shrink-0 p-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
