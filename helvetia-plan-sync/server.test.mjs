@@ -201,6 +201,7 @@ test('calendar feed endpoints require separate tokens and serve filtered RFC 554
       ],
       tasks: [
         { id: 't-1', semesterId: 'sem-1', subjectId: 'subj-1', title: 'Midterm Exam', type: 'exam', status: 'todo', priority: 'high', dueDate: '2026-11-10' },
+        { id: 't-2', semesterId: 'sem-1', subjectId: 'subj-1', title: 'Oral Exam', type: 'exam', status: 'todo', priority: 'high', dueDate: '2026-11-12', dueTime: '09:30', dueEndTime: '11:15', room: 'HEIA_C20.18', estimatedMinutes: 90 },
       ],
       studySessions: [],
       settings: { enableWeekAB: false },
@@ -224,6 +225,9 @@ test('calendar feed endpoints require separate tokens and serve filtered RFC 554
 
     const tasksIcs = await (await fetch(`${baseUrl}${feedsBody.feeds.tasks}`)).text();
     assert.ok(tasksIcs.includes('SUMMARY:Midterm Exam'));
+    assert.ok(tasksIcs.includes('DTSTART:20261112T093000'));
+    assert.ok(tasksIcs.includes('DTEND:20261112T111500'));
+    assert.ok(tasksIcs.includes('LOCATION:HEIA_C20.18'));
     assert.ok(!tasksIcs.includes('SUMMARY:Linear Algebra'));
 
     const unknownFeed = await fetch(`${baseUrl}/api/calendar/${feedsBody.calendarToken}/unknown.ics`);

@@ -518,6 +518,33 @@ describe('exportToICS', () => {
     expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true);
   });
 
+  it('exports timed task events with DTSTART/DTEND and LOCATION when dueTime and room are set', () => {
+    const sem = makeSemester();
+    const tasks: TaskItem[] = [
+      {
+        id: 't-timed',
+        semesterId: 'sem-1',
+        title: 'Final Exam',
+        description: '',
+        type: 'exam',
+        status: 'todo',
+        priority: 'high',
+        dueDate: '2026-11-05',
+        dueTime: '09:30',
+        dueEndTime: '11:15',
+        room: 'HEIA_C20.18',
+        estimatedMinutes: 90,
+        subtasks: [],
+      },
+    ];
+
+    const ics = exportToICS(sem, [], [], tasks);
+    expect(ics).toContain('DTSTART:20261105T093000\r\n');
+    expect(ics).toContain('DTEND:20261105T111500\r\n');
+    expect(ics).toContain('LOCATION:HEIA_C20.18\r\n');
+    expect(ics).toContain('SUMMARY:Final Exam\r\n');
+  });
+
   it('treats all slots as weekly when enableWeekAB is false', () => {
     const sem = makeSemester();
     const subject = makeSubject({ id: 's1', name: 'Linear Algebra' });

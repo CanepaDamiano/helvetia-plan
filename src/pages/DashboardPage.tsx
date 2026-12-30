@@ -15,7 +15,7 @@ import {
 } from 'date-fns';
 import { useAppStore } from '../store/useAppStore';
 import { calculateSemesterSummary, formatGrade, getGradeLabel } from '../lib/swiss';
-import { formatTimeHHMM } from '../lib/timeFormat';
+import { formatTimeHHMM, formatTimeRange } from '../lib/timeFormat';
 import type { AttendanceStatus, RouteId, ScheduleSlot } from '../types/models';
 import { Badge, EmptyState } from '../components/common';
 
@@ -684,6 +684,22 @@ export function DashboardPage({ onNavigate, onOpenQuickAdd }: DashboardPageProps
                           <span className="tabular-nums">
                             {format(parseISO(task.dueDate), 'MMM d')}
                           </span>
+                          {task.dueTime && (
+                            <>
+                              <span>&middot;</span>
+                              <span className="tabular-nums">
+                                {task.dueEndTime
+                                  ? formatTimeRange(task.dueTime, task.dueEndTime, settings.timeFormat)
+                                  : formatTimeHHMM(task.dueTime, settings.timeFormat)}
+                              </span>
+                            </>
+                          )}
+                          {task.room && (
+                            <>
+                              <span>&middot;</span>
+                              <span className="truncate">{task.room}</span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -753,8 +769,16 @@ export function DashboardPage({ onNavigate, onOpenQuickAdd }: DashboardPageProps
                         <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
                           {exam.title}
                         </div>
-                        <div className="text-[11px] text-zinc-600 dark:text-zinc-300 tabular-nums mt-0.5">
+                        <div className="text-[11px] text-zinc-600 dark:text-zinc-300 tabular-nums mt-0.5 truncate">
                           {format(parseISO(exam.dueDate), 'EEE, MMM d')}
+                          {exam.dueTime
+                            ? ` · ${
+                                exam.dueEndTime
+                                  ? formatTimeRange(exam.dueTime, exam.dueEndTime, settings.timeFormat)
+                                  : formatTimeHHMM(exam.dueTime, settings.timeFormat)
+                              }`
+                            : ''}
+                          {exam.room ? ` · ${exam.room}` : ''}
                         </div>
                       </div>
                     </div>

@@ -111,6 +111,9 @@ export interface TaskItem {
   status: 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high';
   dueDate: string;
+  dueTime?: string;
+  dueEndTime?: string;
+  room?: string;
   estimatedMinutes?: number;
   subtasks: SubTask[];
   reminderMinutesBefore?: number;

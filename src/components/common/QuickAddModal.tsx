@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, CalendarClock, CheckSquare } from 'lucide-react';
+import { Award, CalendarClock, CheckSquare, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { useAppStore } from '../../store/useAppStore';
 import type { TaskItem, WeekType } from '../../types/models';
@@ -49,6 +49,9 @@ export function QuickAddModal({
   const [taskPriority, setTaskPriority] = useState<TaskItem['priority']>('medium');
   const [taskSubjectId, setTaskSubjectId] = useState('');
   const [taskDueDate, setTaskDueDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [taskDueTime, setTaskDueTime] = useState('');
+  const [taskDueEndTime, setTaskDueEndTime] = useState('');
+  const [taskRoom, setTaskRoom] = useState('');
   const [taskDescription, setTaskDescription] = useState('');
 
   // Grade fields
@@ -85,6 +88,9 @@ export function QuickAddModal({
     setGradeWeight('1');
     setGradeWhatIf(false);
     setTaskDueDate(format(new Date(), 'yyyy-MM-dd'));
+    setTaskDueTime('');
+    setTaskDueEndTime('');
+    setTaskRoom('');
     setGradeDate(format(new Date(), 'yyyy-MM-dd'));
   }, [isOpen, initialTab, semesterSubjects]);
 
@@ -102,6 +108,10 @@ export function QuickAddModal({
         setError('Please enter a task title.');
         return;
       }
+      if (taskDueTime && taskDueEndTime && taskDueEndTime <= taskDueTime) {
+        setError('End time must be after start time.');
+        return;
+      }
       addTask({
         semesterId: activeSemesterId,
         subjectId: taskSubjectId || undefined,
@@ -111,6 +121,9 @@ export function QuickAddModal({
         status: 'todo',
         priority: taskPriority,
         dueDate: taskDueDate,
+        dueTime: taskDueTime || undefined,
+        dueEndTime: taskDueTime && taskDueEndTime ? taskDueEndTime : undefined,
+        room: taskRoom.trim() || undefined,
         subtasks: [],
       });
       onClose();
@@ -304,6 +317,63 @@ export function QuickAddModal({
                   className={`${inputClass} tabular-nums`}
                 />
               </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>Time (optional)</label>
+              {taskDueTime ? (
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <TimeInput
+                      value={taskDueTime}
+                      onChange={setTaskDueTime}
+                      ariaLabel="Start time"
+                    />
+                  </div>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 shrink-0">–</span>
+                  <div className="flex-1 min-w-0">
+                    <TimeInput
+                      value={taskDueEndTime || '10:00'}
+                      onChange={setTaskDueEndTime}
+                      ariaLabel="End time"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTaskDueTime('');
+                      setTaskDueEndTime('');
+                    }}
+                    aria-label="Clear time"
+                    title="Clear time (all-day)"
+                    className="shrink-0 p-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTaskDueTime('09:00');
+                    setTaskDueEndTime('10:00');
+                  }}
+                  className="w-full h-[34px] rounded-md border border-dashed border-zinc-300 dark:border-zinc-700 px-3 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer text-left"
+                >
+                  + Add time
+                </button>
+              )}
+            </div>
+
+            <div>
+              <label className={labelClass}>Room (optional)</label>
+              <input
+                type="text"
+                value={taskRoom}
+                onChange={(e) => setTaskRoom(e.target.value)}
+                placeholder="e.g. HEIA_C20.18"
+                className={inputClass}
+              />
             </div>
 
             <div>

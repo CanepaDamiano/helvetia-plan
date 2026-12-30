@@ -41,6 +41,38 @@ function formatICSStampUTC(date) {
   );
 }
 
+function parseValidTime(timeStr) {
+  if (typeof timeStr !== 'string') return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(timeStr.trim());
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    return null;
+  }
+  return { h, m };
+}
+
+function computeTaskEnd(due, startParts, dueEndTime, estimatedMinutes) {
+  const endParts = parseValidTime(dueEndTime);
+  if (endParts && endParts.h * 60 + endParts.m > startParts.h * 60 + startParts.m) {
+    return { endDate: due, endTime: `${pad2(endParts.h)}:${pad2(endParts.m)}` };
+  }
+  const durationMin =
+    typeof estimatedMinutes === 'number' &&
+    Number.isFinite(estimatedMinutes) &&
+    estimatedMinutes >= 15 &&
+    estimatedMinutes <= 720
+      ? Math.round(estimatedMinutes)
+      : 60;
+  const totalMin = startParts.h * 60 + startParts.m + durationMin;
+  const extraDays = Math.floor(totalMin / 1440);
+  const remMin = totalMin % 1440;
+  const endDate = extraDays > 0 ? addDaysUTC(due, extraDays) : due;
+  const endTime = `${pad2(Math.floor(remMin / 60))}:${pad2(remMin % 60)}`;
+  return { endDate, endTime };
+}
+
 function addDaysUTC(date, days) {
   const next = new Date(date.getTime());
   next.setUTCDate(next.getUTCDate() + days);
@@ -170,12 +202,25 @@ export function generateCalendarICS(state, feedType = 'all') {
       if (task.priority) descParts.push(`Priority: ${task.priority}`);
       if (task.description) descParts.push(task.description);
 
+      const startParts = parseValidTime(task.dueTime);
+      const location = typeof task.room === 'string' && task.room.trim() ? task.room.trim() : '';
+
       lines.push('BEGIN:VEVENT');
       lines.push(`UID:task-${escapeICS(task.id)}@helvetiaplan.app`);
       lines.push(`DTSTAMP:${dtStamp}`);
-      lines.push(`DTSTART;VALUE=DATE:${formatICSDateOnly(due)}`);
-      lines.push(`DTEND;VALUE=DATE:${formatICSDateOnly(nextDay)}`);
+      if (startParts) {
+        const startTimeStr = `${pad2(startParts.h)}:${pad2(startParts.m)}`;
+        const { endDate, endTime } = computeTaskEnd(due, startParts, task.dueEndTime, task.estimatedMinutes);
+        lines.push(`DTSTART:${formatICSDateTimeLocal(due, startTimeStr)}`);
+        lines.push(`DTEND:${formatICSDateTimeLocal(endDate, endTime)}`);
+      } else {
+        lines.push(`DTSTART;VALUE=DATE:${formatICSDateOnly(due)}`);
+        lines.push(`DTEND;VALUE=DATE:${formatICSDateOnly(nextDay)}`);
+      }
       lines.push(`SUMMARY:${escapeICS(summary)}`);
+      if (location) {
+        lines.push(`LOCATION:${escapeICS(location)}`);
+      }
       lines.push(`DESCRIPTION:${escapeICS(descParts.join('\n'))}`);
       lines.push('END:VEVENT');
     }

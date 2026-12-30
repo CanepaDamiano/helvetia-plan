@@ -161,6 +161,19 @@ describe('notificationPlanner', () => {
     expect(pmClass?.body).toContain('Starts at 2:30 PM');
   });
 
+  it('includes time and room in exam/task reminder body when provided', () => {
+    const now = new Date(2026, 9, 12, 8, 0);
+    const state = makeState({ classMinutesBefore: 15 }, '24h');
+    state.tasks[0].dueTime = '13:30';
+    state.tasks[0].dueEndTime = '15:00';
+    state.tasks[0].room = 'HEIA_C20.18';
+
+    const planned = buildUpcomingNotifications(state, now, 3);
+    const examToday = planned.find((p) => p.title === 'Exam today: Midterm Exam');
+    expect(examToday?.body).toContain('at 13:30–15:00');
+    expect(examToday?.body).toContain('in HEIA_C20.18');
+  });
+
   it('generates deterministic positive 31-bit integer IDs', () => {
     const id1 = hashToInt32('class:slot-1:2026-10-12:15');
     const id2 = hashToInt32('class:slot-1:2026-10-12:15');

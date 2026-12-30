@@ -27,8 +27,9 @@ import {
   subMonths,
 } from 'date-fns';
 import { generateId, useAppStore } from '../store/useAppStore';
+import { formatTimeHHMM, formatTimeRange } from '../lib/timeFormat';
 import type { SubTask, TaskItem } from '../types/models';
-import { ConfirmDialog, EmptyState, Modal } from '../components/common';
+import { ConfirmDialog, EmptyState, Modal, TimeInput } from '../components/common';
 
 type ViewMode = 'list' | 'kanban' | 'calendar';
 type TimeFilter = 'all' | 'overdue' | 'today' | 'upcoming';
@@ -56,6 +57,7 @@ export function TasksPage() {
   const activeSemesterId = useAppStore((s) => s.activeSemesterId);
   const subjects = useAppStore((s) => s.subjects);
   const tasks = useAppStore((s) => s.tasks);
+  const settings = useAppStore((s) => s.settings);
   const addTask = useAppStore((s) => s.addTask);
   const updateTask = useAppStore((s) => s.updateTask);
   const deleteTask = useAppStore((s) => s.deleteTask);
@@ -81,6 +83,9 @@ export function TasksPage() {
   const [priority, setPriority] = useState<TaskItem['priority']>('medium');
   const [subjectId, setSubjectId] = useState('');
   const [dueDate, setDueDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [dueTime, setDueTime] = useState('');
+  const [dueEndTime, setDueEndTime] = useState('');
+  const [room, setRoom] = useState('');
   const [estimatedMinutes, setEstimatedMinutes] = useState('');
   const [subtasks, setSubtasks] = useState<SubTask[]>([]);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
@@ -107,7 +112,7 @@ export function TasksPage() {
         if (typeFilter !== 'all' && task.type !== typeFilter) return false;
         if (q) {
           const subj = task.subjectId ? subjectMap.get(task.subjectId) : undefined;
-          const haystack = `${task.title} ${task.description} ${subj?.name ?? ''} ${subj?.shortCode ?? ''}`.toLowerCase();
+          const haystack = `${task.title} ${task.description} ${task.room ?? ''} ${subj?.name ?? ''} ${subj?.shortCode ?? ''}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         if (timeFilter !== 'all') {
@@ -121,7 +126,9 @@ export function TasksPage() {
       .sort((a, b) => {
         if (a.status === 'done' && b.status !== 'done') return 1;
         if (a.status !== 'done' && b.status === 'done') return -1;
-        return a.dueDate.localeCompare(b.dueDate);
+        const dateCmp = a.dueDate.localeCompare(b.dueDate);
+        if (dateCmp !== 0) return dateCmp;
+        return (a.dueTime ?? '99:99').localeCompare(b.dueTime ?? '99:99');
       });
   }, [tasks, activeSemesterId, subjectFilter, typeFilter, searchQuery, timeFilter, subjectMap]);
 
@@ -151,6 +158,9 @@ export function TasksPage() {
     setPriority('medium');
     setSubjectId(semesterSubjects[0]?.id ?? '');
     setDueDate(presetDate ?? format(new Date(), 'yyyy-MM-dd'));
+    setDueTime('');
+    setDueEndTime('');
+    setRoom('');
     setEstimatedMinutes('');
     setSubtasks([]);
     setNewSubtaskTitle('');
@@ -167,6 +177,9 @@ export function TasksPage() {
     setPriority(task.priority);
     setSubjectId(task.subjectId ?? '');
     setDueDate(task.dueDate);
+    setDueTime(task.dueTime ?? '');
+    setDueEndTime(task.dueEndTime ?? '');
+    setRoom(task.room ?? '');
     setEstimatedMinutes(task.estimatedMinutes ? String(task.estimatedMinutes) : '');
     setSubtasks(task.subtasks.map((st) => ({ ...st })));
     setNewSubtaskTitle('');
@@ -187,6 +200,10 @@ export function TasksPage() {
       setFormError('Please enter a title.');
       return;
     }
+    if (dueTime && dueEndTime && dueEndTime <= dueTime) {
+      setFormError('End time must be after start time.');
+      return;
+    }
 
     const payload = {
       semesterId: activeSemesterId,
@@ -197,6 +214,9 @@ export function TasksPage() {
       status,
       priority,
       dueDate,
+      dueTime: dueTime || undefined,
+      dueEndTime: dueTime && dueEndTime ? dueEndTime : undefined,
+      room: room.trim() || undefined,
       estimatedMinutes: estimatedMinutes ? Number(estimatedMinutes) : undefined,
       subtasks,
     };
@@ -286,6 +306,18 @@ export function TasksPage() {
             >
               {task.title}
             </span>
+            {task.dueTime && (
+              <span className="text-[11px] text-zinc-600 dark:text-zinc-300 tabular-nums shrink-0">
+                {task.dueEndTime
+                  ? formatTimeRange(task.dueTime, task.dueEndTime, settings.timeFormat)
+                  : formatTimeHHMM(task.dueTime, settings.timeFormat)}
+              </span>
+            )}
+            {task.room && (
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate max-w-[140px]">
+                {task.room}
+              </span>
+            )}
             {task.subtasks.length > 0 && (
               <span className="text-[11px] text-zinc-600 dark:text-zinc-300 tabular-nums shrink-0">
                 {doneSubtasks}/{task.subtasks.length}
@@ -434,6 +466,19 @@ export function TasksPage() {
               </div>
               <span className={`tabular-nums shrink-0 ${due.className}`}>{due.label}</span>
             </div>
+
+            {(task.dueTime || task.room) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                {task.dueTime && (
+                  <span>
+                    {task.dueEndTime
+                      ? formatTimeRange(task.dueTime, task.dueEndTime, settings.timeFormat)
+                      : formatTimeHHMM(task.dueTime, settings.timeFormat)}
+                  </span>
+                )}
+                {task.room && <span className="truncate">{task.room}</span>}
+              </div>
+            )}
 
             <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-zinc-700/90">
               <select
@@ -704,11 +749,24 @@ export function TasksPage() {
                           className={`w-full text-left rounded-[3px] border-l-2 bg-zinc-100/80 dark:bg-zinc-800/70 px-1.5 py-0.5 text-[10px] font-medium text-zinc-800 dark:text-zinc-200 truncate block cursor-pointer hover:bg-zinc-200/80 dark:hover:bg-zinc-700/80 ${
                             task.status === 'done' ? 'line-through opacity-55' : ''
                           }`}
+                          title={[
+                            task.dueTime
+                              ? task.dueEndTime
+                                ? formatTimeRange(task.dueTime, task.dueEndTime, settings.timeFormat)
+                                : formatTimeHHMM(task.dueTime, settings.timeFormat)
+                              : '',
+                            task.title,
+                            task.room ? `(${task.room})` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                           style={{
                             borderLeftColor: subj?.color ?? '#71717a',
                           }}
                         >
-                          {task.title}
+                          {task.dueTime
+                            ? `${formatTimeHHMM(task.dueTime, settings.timeFormat)} ${task.title}`
+                            : task.title}
                         </button>
                       );
                     })}
@@ -846,6 +904,63 @@ export function TasksPage() {
                 className={`${inputClass} tabular-nums`}
               />
             </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Time (optional)</label>
+            {dueTime ? (
+              <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <TimeInput
+                    value={dueTime}
+                    onChange={setDueTime}
+                    ariaLabel="Start time"
+                  />
+                </div>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 shrink-0">–</span>
+                <div className="flex-1 min-w-0">
+                  <TimeInput
+                    value={dueEndTime || '10:00'}
+                    onChange={setDueEndTime}
+                    ariaLabel="End time"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDueTime('');
+                    setDueEndTime('');
+                  }}
+                  aria-label="Clear time"
+                  title="Clear time (all-day)"
+                  className="shrink-0 p-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDueTime('09:00');
+                  setDueEndTime('10:00');
+                }}
+                className="w-full h-[34px] rounded-md border border-dashed border-zinc-300 dark:border-zinc-700 px-3 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer text-left"
+              >
+                + Add time
+              </button>
+            )}
+          </div>
+
+          <div>
+            <label className={labelClass}>Room (optional)</label>
+            <input
+              type="text"
+              value={room}
+              onChange={(e) => setRoom(e.target.value)}
+              placeholder="e.g. HEIA_C20.18"
+              className={inputClass}
+            />
           </div>
 
           <div>

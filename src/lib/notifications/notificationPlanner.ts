@@ -1,5 +1,5 @@
 import type { AppDataState } from '../../types/models';
-import { formatTimeHHMM } from '../timeFormat';
+import { formatTimeHHMM, formatTimeRange } from '../timeFormat';
 
 export interface PlannedNotification {
   id: number;
@@ -130,6 +130,15 @@ export function buildUpcomingNotifications(
 
     const subject = task.subjectId ? subjectById.get(task.subjectId) : undefined;
     const subjectSuffix = subject ? ` (${subject.shortCode || subject.name})` : '';
+    const timeSuffix = task.dueTime
+      ? ` at ${
+          task.dueEndTime
+            ? formatTimeRange(task.dueTime, task.dueEndTime, state.settings.timeFormat)
+            : formatTimeHHMM(task.dueTime, state.settings.timeFormat)
+        }`
+      : '';
+    const roomSuffix = task.room ? ` in ${task.room}` : '';
+    const taskBody = `${isExam ? 'Exam' : task.type[0].toUpperCase() + task.type.slice(1)}${subjectSuffix}${timeSuffix}${roomSuffix}`;
 
     // Morning-of reminder
     const sameDayFire = new Date(
@@ -147,7 +156,7 @@ export function buildUpcomingNotifications(
         id: hashToInt32(dedupKey),
         dedupKey,
         title: isExam ? `Exam today: ${task.title}` : `Due today: ${task.title}`,
-        body: `${isExam ? 'Exam' : task.type[0].toUpperCase() + task.type.slice(1)}${subjectSuffix}`,
+        body: taskBody,
         fireAt: sameDayFire,
         category: isExam ? 'exam' : 'task',
       });
@@ -171,7 +180,7 @@ export function buildUpcomingNotifications(
           id: hashToInt32(dedupKey),
           dedupKey,
           title: isExam ? `Exam tomorrow: ${task.title}` : `Due tomorrow: ${task.title}`,
-          body: `${isExam ? 'Exam' : task.type[0].toUpperCase() + task.type.slice(1)}${subjectSuffix}`,
+          body: taskBody,
           fireAt: dayBeforeFire,
           category: isExam ? 'exam' : 'task',
         });
