@@ -1608,7 +1608,7 @@ export function SettingsPage() {
                 HelvetiaPlan
               </span>
               <span className="rounded-md border border-zinc-300 dark:border-zinc-600 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:text-zinc-200 tabular-nums">
-                v1.0.0
+                v{__APP_VERSION__}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-600 dark:text-zinc-300 shrink-0">

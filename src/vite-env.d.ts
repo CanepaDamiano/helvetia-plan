@@ -7,6 +7,8 @@ interface HelvetiaPlatformBridge {
 }
 
 declare global {
+  const __APP_VERSION__: string;
+
   interface Window {
     helvetiaPlatform?: HelvetiaPlatformBridge;
   }
