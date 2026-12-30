@@ -71,7 +71,7 @@ When enabled for a semester (configurable in **Settings**):
 ## Installing on Debian / Ubuntu Linux (`.deb`)
 
 ```bash
-sudo apt install ./release/helvetia-plan_1.2.1_amd64.deb
+sudo apt install ./release/helvetia-plan_1.2.2_amd64.deb
 ```
 
 Launch **HelvetiaPlan** from your application menu or run `helvetia-plan` in a terminal.

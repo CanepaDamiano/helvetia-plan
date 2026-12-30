@@ -1,7 +1,7 @@
 {
   "name": "helvetia-plan",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Swiss 1-6 student planner for Debian Linux and Android",
   "author": "HelvetiaPlan",
   "type": "module",

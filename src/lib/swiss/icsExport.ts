@@ -152,10 +152,10 @@ export function exportToICS(
     if (!due) continue;
     const nextDay = addDaysUTC(due, 1);
     const subject = task.subjectId ? subjectById.get(task.subjectId) : undefined;
-    const summaryPrefix = `[${taskTypeLabel(task.type)}]`;
-    const summary = `${summaryPrefix} ${task.title}`;
+    const summary = task.title;
 
     const descParts: string[] = [];
+    descParts.push(`Type: ${taskTypeLabel(task.type)}`);
     if (subject) descParts.push(`Subject: ${subject.name} (${subject.shortCode})`);
     descParts.push(`Priority: ${task.priority}`);
     if (task.description) descParts.push(task.description);

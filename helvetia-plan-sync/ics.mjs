@@ -162,9 +162,10 @@ export function generateCalendarICS(state, feedType = 'all') {
       if (!due) continue;
       const nextDay = addDaysUTC(due, 1);
       const subject = task.subjectId ? subjectById.get(task.subjectId) : undefined;
-      const summary = `[${taskTypeLabel(task.type)}] ${task.title || 'Task'}`;
+      const summary = task.title || 'Task';
 
       const descParts = [];
+      descParts.push(`Type: ${taskTypeLabel(task.type)}`);
       if (subject) descParts.push(`Subject: ${subject.name} (${subject.shortCode || ''})`);
       if (task.priority) descParts.push(`Priority: ${task.priority}`);
       if (task.description) descParts.push(task.description);

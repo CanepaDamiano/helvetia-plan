@@ -215,14 +215,15 @@ test('calendar feed endpoints require separate tokens and serve filtered RFC 554
 
     const allIcs = await (await fetch(`${baseUrl}${feedsBody.feeds.all}`)).text();
     assert.ok(allIcs.includes('SUMMARY:Linear Algebra'));
-    assert.ok(allIcs.includes('SUMMARY:[Exam] Midterm Exam'));
+    assert.ok(allIcs.includes('SUMMARY:Midterm Exam'));
+    assert.ok(!allIcs.includes('SUMMARY:[Exam]'));
 
     const classesIcs = await (await fetch(`${baseUrl}${feedsBody.feeds.classes}`)).text();
     assert.ok(classesIcs.includes('SUMMARY:Linear Algebra'));
     assert.ok(!classesIcs.includes('Midterm Exam'));
 
     const tasksIcs = await (await fetch(`${baseUrl}${feedsBody.feeds.tasks}`)).text();
-    assert.ok(tasksIcs.includes('SUMMARY:[Exam] Midterm Exam'));
+    assert.ok(tasksIcs.includes('SUMMARY:Midterm Exam'));
     assert.ok(!tasksIcs.includes('SUMMARY:Linear Algebra'));
 
     const unknownFeed = await fetch(`${baseUrl}/api/calendar/${feedsBody.calendarToken}/unknown.ics`);

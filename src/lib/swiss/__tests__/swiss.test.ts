@@ -510,7 +510,9 @@ describe('exportToICS', () => {
     expect(ics).toContain('RRULE:FREQ=WEEKLY;INTERVAL=1;UNTIL=20261218T235959Z');
     expect(ics).toContain('RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20261218T235959Z');
     expect(ics).toContain('Algorithms\\, Data Structures\\; Lab');
-    expect(ics).toContain('[Exam] Midterm\\, Part 1');
+    expect(ics).toContain('SUMMARY:Midterm\\, Part 1');
+    expect(ics).not.toContain('SUMMARY:[Exam]');
+    expect(ics).toContain('Type: Exam');
     expect(ics).toContain('Chapters 1–4\\nBring calculator');
     expect(ics).not.toContain('Completed task');
     expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true);

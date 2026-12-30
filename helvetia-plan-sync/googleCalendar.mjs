@@ -196,13 +196,14 @@ function buildDesiredEvents(appState, timeZone, rawPreferences) {
     const subject = task.subjectId ? subjectById.get(task.subjectId) : undefined;
 
     const descParts = [];
+    descParts.push(`Type: ${taskTypeLabel(task.type)}`);
+    if (task.status === 'done') descParts.push('Status: Done');
     if (subject) descParts.push(`Subject: ${subject.name}${subject.shortCode ? ` (${subject.shortCode})` : ''}`);
     if (task.priority) descParts.push(`Priority: ${task.priority}`);
     if (task.description) descParts.push(task.description);
 
-    const statusPrefix = task.status === 'done' ? '[Done] ' : '';
     const payload = {
-      summary: `${statusPrefix}[${taskTypeLabel(task.type)}] ${task.title || 'Task'}`,
+      summary: task.title || 'Task',
       description: descParts.join('\n'),
       start: { date: formatDateOnly(due) },
       end: { date: formatDateOnly(nextDay) },
